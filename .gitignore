@@ -1,4 +1,8 @@
-﻿# Python
+﻿# ============================================================
+# AgentFlow .gitignore
+# ============================================================
+
+# ==================== Python ====================
 __pycache__/
 *.py[cod]
 *$py.class
@@ -19,79 +23,118 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+*.manifest
+*.spec
 
-# Virtual Environment
+# ==================== 虚拟环境 ====================
 venv/
 env/
 ENV/
+.venv/
 
-# 敏感信息 - 不要上传
+# ==================== 敏感信息 ====================
 .env
 .env.local
 .env.production
 .env.staging
+.env.company
+.env.public
+.env.backup
 *.key
 *.pem
+*.secret
 secrets.yaml
+secrets.yml
+config.local.yaml
+config.local.yml
 
-# IDE
+# ==================== IDE ====================
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
+.project
+.classpath
+.settings/
 
-# Logs
+# ==================== 日志 ====================
 logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# Data
+# ==================== 数据文件 ====================
 data/
 *.db
 *.sqlite
+*.sqlite3
 
-# Models
+# ==================== 模型文件 ====================
 models/
 *.bin
 *.pt
 *.pth
 *.onnx
+*.h5
+*.hdf5
+*.pkl
+*.pickle
 
-# Vector Store
+# ==================== 向量存储 ====================
 vectorstore/
 chroma/
 milvus/
+qdrant/
+weaviate/
 
-# Cache
+# ==================== 缓存 ====================
 .cache/
 *.cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
 
-# Temporary files
+# ==================== 临时文件 ====================
 *.tmp
 *.temp
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Docker
-docker-compose.override.yml
-
-# Test
-.coverage
-htmlcov/
-.pytest_cache/
-
-# Documentation build
-docs/_build/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Misc
 *.bak
 *.backup
+*.orig
+*~
 
-# Large files
+# ==================== 操作系统 ====================
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ==================== Docker ====================
+docker-compose.override.yml
+.dockerignore
+
+# ==================== 测试 ====================
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# ==================== 文档构建 ====================
+docs/_build/
+site/
+
+# ==================== Jupyter ====================
+.ipynb_checkpoints/
+*.ipynb
+
+# ==================== 大文件 ====================
 *.pdf
 *.doc
 *.docx
@@ -102,10 +145,29 @@ docs/_build/
 *.zip
 *.tar.gz
 *.rar
+*.7z
+*.mp4
+*.mp3
+*.avi
+*.mov
 
-# Model files
+# ==================== 模型目录 ====================
 bge-base-zh-v1.5/
 bge-reranker-base/
+bge-large-*/
+text2vec-*/
 
-# 内网配置（本地使用）
-config/config.local.yaml
+# ==================== Node.js ====================
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# ==================== 其他 ====================
+*.swp
+*.swo
+*~
+.Trashes
+.fseventsd
+.Spotlight-V100
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
