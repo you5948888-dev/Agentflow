@@ -1,0 +1,196 @@
+﻿# ============================================================
+# AgentFlow 配置文件
+# ============================================================
+# 注意: 此文件中的敏感信息（内网地址、API密钥）请在 .env 文件中配置
+
+# 项目信息
+project:
+  name: "AgentFlow"
+  version: "1.0.0"
+  description: "AI Agent工作流编排平台"
+
+# 服务器
+server:
+  host: "0.0.0.0"
+  port: 8089
+
+# AI模型配置
+# ============================================================
+# 提供商选择: company_internal / public / deepseek / mimo / openai
+# 运行 python switch_provider.py 查看当前配置
+# 运行 python switch_provider.py deepseek 切换到DeepSeek
+# ============================================================
+ai_models:
+  # 默认配置
+  defaults:
+    # 当前使用的提供商 (在这里切换)
+    current_provider: "company_internal"  # company_internal / public / deepseek / mimo / openai
+    
+    # 模型类型配置
+    model_types:
+      multimodal:
+        enabled: false  # 暂时禁用多模态
+        fallback_to_text: true  # 多模态不可用时回退到文本模型
+      
+      text:
+        enabled: true
+      
+      embedding:
+        enabled: true
+
+  # 提供商配置
+  # 注意: 敏感信息（内网地址、API密钥）请在 .env 文件中配置
+  providers:
+    # ----------------------------------------------------------
+    # 公司内网提供商 (推荐: 速度快、免费)
+    # 注意: 需要在公司内网环境使用
+    # 在 .env 文件中配置 COMPANY_TEXT_URL, COMPANY_TEXT_KEY 等
+    # ----------------------------------------------------------
+    company_internal:
+      name: "公司内网"
+      description: "公司内网模型服务，速度快但需要内网环境"
+      models:
+        multimodal:
+          url: "${COMPANY_MULTIMODAL_URL}"  # 在.env中配置
+          model_name: "${COMPANY_MULTIMODAL_MODEL}"
+          enabled: false
+          description: "多模态大模型，支持图像理解"
+        
+        text:
+          url: "${COMPANY_TEXT_URL}"  # 在.env中配置
+          api_key: "${COMPANY_TEXT_KEY}"  # 在.env中配置
+          model_name: "${COMPANY_TEXT_MODEL}"
+          enabled: true
+          description: "文本大模型"
+        
+        embedding:
+          url: "${COMPANY_EMBED_URL}"  # 在.env中配置
+          model_name: "${COMPANY_EMBED_MODEL}"
+          enabled: true
+          description: "向量模型（稠密向量）"
+        
+        embedding_sparse:
+          url: "${COMPANY_M3_URL}"  # 在.env中配置
+          model_name: "${COMPANY_M3_MODEL}"
+          enabled: true
+          description: "M3向量模型（稀疏向量）"
+    
+    # ----------------------------------------------------------
+    # 公网API提供商 (推荐: 随时随地可用)
+    # 需要配置API密钥
+    # ----------------------------------------------------------
+    public:
+      name: "公网API"
+      description: "公网API服务，需要付费但随时随地可用"
+      models:
+        text:
+          url: "https://dashscope.aliyuncs.com/api/v1"
+          api_key: "${PUBLIC_TEXT_KEY}"  # 在.env中配置
+          model_name: "${PUBLIC_TEXT_MODEL:-qwen-turbo}"
+          enabled: false
+          description: "通义千问文本模型"
+        
+        embedding:
+          url: "https://dashscope.aliyuncs.com/api/v1"
+          api_key: "${PUBLIC_EMBED_KEY}"  # 在.env中配置
+          model_name: "${PUBLIC_EMBED_MODEL:-text-embedding-v2}"
+          enabled: false
+          description: "通义千问向量模型"
+    
+    # ----------------------------------------------------------
+    # DeepSeek提供商 (国产大模型，性价比高)
+    # 官网: https://platform.deepseek.com/
+    # ----------------------------------------------------------
+    deepseek:
+      name: "DeepSeek"
+      description: "DeepSeek国产大模型，性价比高，推理能力强"
+      models:
+        text:
+          url: "https://api.deepseek.com/v1"
+          api_key: "${DEEPSEEK_KEY}"  # 在.env中配置
+          model_name: "${DEEPSEEK_MODEL:-deepseek-chat}"
+          enabled: false
+          description: "DeepSeek-V3对话模型"
+        
+        text_coder:
+          url: "https://api.deepseek.com/v1"
+          api_key: "${DEEPSEEK_KEY}"  # 在.env中配置
+          model_name: "${DEEPSEEK_CODER_MODEL:-deepseek-coder}"
+          enabled: false
+          description: "DeepSeek-Coder代码模型"
+    
+    # ----------------------------------------------------------
+    # MiMo提供商 (小米大模型)
+    # ----------------------------------------------------------
+    mimo:
+      name: "MiMo"
+      description: "小米MiMo大模型，国产自主研发"
+      models:
+        text:
+          url: "https://api.mimo.xiaomi.com/v1"
+          api_key: "${MIMO_KEY}"  # 在.env中配置
+          model_name: "${MIMO_MODEL:-mimo-chat}"
+          enabled: false
+          description: "MiMo对话模型"
+    
+    # ----------------------------------------------------------
+    # OpenAI提供商 (国际标准)
+    # ----------------------------------------------------------
+    openai:
+      name: "OpenAI"
+      description: "OpenAI API服务"
+      models:
+        text:
+          url: "https://api.openai.com/v1"
+          api_key: "${OPENAI_KEY}"  # 在.env中配置
+          model_name: "${OPENAI_MODEL:-gpt-3.5-turbo}"
+          enabled: false
+          description: "GPT-3.5文本模型"
+
+# 向量存储配置
+vectorstore:
+  backend: "chroma"  # chroma / milvus
+  
+  chroma:
+    persist_directory: "data/vectorstore"
+  
+  milvus:
+    host: "${MILVUS_HOST:-localhost}"
+    port: "${MILVUS_PORT:-19530}"
+
+# Agent配置
+agents:
+  max_agents: 100
+  default_timeout: 300
+  enable_planning: true
+  enable_review: true
+
+# 工具配置
+tools:
+  registry: "builtin"
+  marketplace_enabled: true
+  max_tools_per_agent: 20
+
+# 工作流配置
+workflows:
+  max_nodes: 50
+  max_parallel: 10
+  execution_timeout: 600
+
+# 数据库
+database:
+  url: "${DATABASE_URL:-sqlite:///data/agentflow.db}"
+
+# Redis
+redis:
+  url: "${REDIS_URL:-redis://localhost:6379/0}"
+
+# 日志配置
+logging:
+  level: "${LOG_LEVEL:-INFO}"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# 监控配置
+monitoring:
+  enabled: true
+  metrics_port: 9090
