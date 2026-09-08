@@ -1,4 +1,4 @@
-﻿# Prometheus配置
+# Prometheus配置
 
 global:
   scrape_interval: 15s

@@ -1,4 +1,4 @@
-﻿"""AI模型使用示例"""
+"""AI模型使用示例"""
 
 import asyncio
 import sys

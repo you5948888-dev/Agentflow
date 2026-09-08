@@ -1,4 +1,4 @@
-﻿# 智能学业问答系统 (Intelligent Academic Q&A System)
+# 智能学业问答系统 (Intelligent Academic Q&A System)
 
 基于RAG的高校智能学业问答系统，使用FastAPI + LangChain + Chroma + 通义千问构建。
 

@@ -1,4 +1,4 @@
-﻿"""数据库初始化脚本。
+"""数据库初始化脚本。
 
 使用方法：
     python scripts/init_db.py

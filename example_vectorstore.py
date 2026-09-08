@@ -1,4 +1,4 @@
-﻿"""AgentFlow 向量存储使用示例"""
+"""AgentFlow 向量存储使用示例"""
 
 import sys
 import os

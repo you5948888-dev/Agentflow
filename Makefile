@@ -1,4 +1,4 @@
-﻿# AgentFlow Makefile
+# AgentFlow Makefile
 
 .PHONY: help install test lint run clean
 

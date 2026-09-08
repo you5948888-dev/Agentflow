@@ -1,4 +1,4 @@
-﻿"""CrewAI + AutoGen 风格示例"""
+"""CrewAI + AutoGen 风格示例"""
 
 import asyncio
 import sys

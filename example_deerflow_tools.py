@@ -1,4 +1,4 @@
-﻿"""DeerFlow风格工具使用示例"""
+"""DeerFlow风格工具使用示例"""
 
 import asyncio
 import sys

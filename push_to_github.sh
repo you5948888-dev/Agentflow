@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 
 # AgentFlow GitHub 推送脚本
 
