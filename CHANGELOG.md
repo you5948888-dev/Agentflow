@@ -1,5 +1,16 @@
 # 更新日志
 
+## [未发布] - 2026-09-08
+
+### 工程化收尾
+- 🔒 安全：停止追踪含真实密钥的 `.env.company` / `.env.public`，以占位符替换真实凭据并更新 `.gitignore`
+- 🧹 清理：移除残留的空 `core/` 包（真实实现位于 `app/core/`）
+- 🌐 功能：实现 `translate_text` 工具，调用公司内网 OpenAI 兼容接口完成中英互译（原为占位返回）
+- ✅ 测试：补充 agents / config / core / helpers / memory / reflection / retrieval / evaluation / tools / api 等模块单元测试，用例数增至 141
+- ⚙️ 配置：统一服务端口为 8090，修复 Docker / docker-compose / Prometheus 配置一致性
+- 🔄 依赖：对齐 `requirements.txt` 与 `pyproject.toml`，移除已废弃的 `langchain-community` 回退，新增 CI lint
+- 📚 文档：修正 API 文档中过期的端口号（8089 → 8090）
+
 ## [1.0.0] - 2026-08-14
 
 ### 新增

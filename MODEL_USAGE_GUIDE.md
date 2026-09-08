@@ -11,7 +11,7 @@ python app/main.py
 
 ### 2. 访问模型选择页面
 
-打开浏览器访问: http://localhost:8089
+打开浏览器访问: http://localhost:8090
 
 你会看到一个漂亮的模型选择界面，可以：
 - 查看当前使用的模型提供商
@@ -23,7 +23,7 @@ python app/main.py
 ### 方法1: 使用Web界面（推荐）
 
 1. 启动应用: `python app/main.py`
-2. 打开浏览器: http://localhost:8089
+2. 打开浏览器: http://localhost:8090
 3. 点击想要切换的提供商
 
 ### 方法2: 使用命令行
@@ -94,7 +94,7 @@ AI_PROVIDER=company_internal  # 改成你想要的提供商
 ## 常见问题
 
 ### Q: 如何查看当前使用哪个提供商？
-A: 访问 http://localhost:8089 或运行 `python switch_provider.py`
+A: 访问 http://localhost:8090 或运行 `python switch_provider.py`
 
 ### Q: 切换后需要重启吗？
 A: 不需要，切换立即生效

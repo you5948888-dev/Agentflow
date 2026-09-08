@@ -6,7 +6,7 @@
 
 ## 基础信息
 
-- **Base URL**: `http://localhost:8089`
+- **Base URL**: `http://localhost:8090`
 - **认证方式**: Bearer Token (JWT)
 - **内容类型**: application/json
 

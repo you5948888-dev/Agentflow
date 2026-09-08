@@ -111,10 +111,10 @@ python indexing.py
 python app/main.py
 
 # 或使用 uvicorn
-uvicorn app.main:app --host 127.0.0.1 --port 8089 --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8090 --reload
 ```
 
-访问 http://127.0.0.1:8089 进入聊天页面。
+访问 http://127.0.0.1:8090 进入聊天页面。
 
 ## API接口
 

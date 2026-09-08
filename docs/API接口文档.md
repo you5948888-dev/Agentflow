@@ -4,7 +4,7 @@
 
 本文档描述智能学业问答系统的REST API接口。
 
-基础URL: `http://localhost:8089`
+基础URL: `http://localhost:8090`
 
 ## 对话管理 API
 
