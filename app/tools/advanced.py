@@ -135,7 +135,7 @@ class KeywordExtractorTool(BaseTool):
 
 
 class TextTranslatorTool(BaseTool):
-    """翻译工具（占位）。"""
+    """翻译工具，调用公司内网 OpenAI 兼容接口完成中英互译。"""
 
     name = "translate_text"
     description = "翻译文本（支持中英互译）"
@@ -150,11 +150,46 @@ class TextTranslatorTool(BaseTool):
 
     def execute(self, **kwargs) -> str:
         """翻译文本。"""
-        text = kwargs.get("text", "")
+        text = (kwargs.get("text") or "").strip()
         target_lang = kwargs.get("target_lang", "en")
 
-        # 占位实现，实际应调用翻译API
-        return f"[翻译功能待实现] 目标语言: {target_lang}, 原文: {text[:100]}..."
+        if not text:
+            return "翻译失败：翻译文本不能为空"
+
+        return self._translate(text, target_lang)
+
+    @staticmethod
+    def _translate(text: str, target_lang: str) -> str:
+        """调用 OpenAI 兼容接口翻译，失败时返回可读的错误提示。"""
+        import os
+
+        import httpx
+
+        base = os.getenv("COMPANY_TEXT_URL", "http://1.194.201.134:50178").rstrip("/")
+        api_key = os.getenv("COMPANY_TEXT_KEY", "")
+        model = os.getenv("COMPANY_TEXT_MODEL", "Qwen3-32B-FP8")
+        lang_name = "英文" if target_lang == "en" else "中文"
+
+        prompt = f"请将以下内容翻译成{lang_name}。只输出译文本身，不要添加任何解释、说明或额外格式。\n\n{text}"
+
+        try:
+            resp = httpx.post(
+                f"{base}/v1/chat/completions",
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.3,
+                    "max_tokens": 2048,
+                    "stream": False,
+                },
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=30.0,
+            )
+            resp.raise_for_status()
+            return resp.json()["choices"][0]["message"]["content"].strip()
+        except Exception as exc:
+            logger.warning("翻译服务调用失败: %s", exc)
+            return f"翻译失败：翻译服务暂不可用（{exc}）"
 
 
 class QuestionGeneratorTool(BaseTool):
