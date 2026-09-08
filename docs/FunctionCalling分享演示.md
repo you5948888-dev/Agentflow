@@ -155,7 +155,7 @@ result = agent.run("现在几号？")
 
 ```bash
 conda activate agentflow
-python demo_function_calling.py
+python examples/demo_function_calling.py
 ```
 
 看第一段输出：
@@ -251,7 +251,7 @@ max_tool_calls = 5            # 上限，防止模型无限申请工具
 ## 附：演示前检查
 
 - 用 `conda activate agentflow`，不要用 python3128 环境
-- 分享前在本机跑通 `python demo_function_calling.py`
+- 分享前在本机跑通 `python examples/demo_function_calling.py`
 - 现场只翻结果讲，不要现场敲代码调试
 - 可先录一份运行截图作为备用
 
@@ -266,4 +266,4 @@ max_tool_calls = 5            # 上限，防止模型无限申请工具
 | 日期时间工具 | app/tools/builtin/legacy.py |
 | 专业信息工具 | app/tools/builtin/legacy.py |
 | 学分计算工具 | app/tools/builtin/legacy.py |
-| 现场演示脚本 | demo_function_calling.py |
+| 现场演示脚本 | examples/demo_function_calling.py |
