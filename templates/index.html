@@ -508,6 +508,13 @@ window.loadFbRecent=async()=>{
 /* ================= 页面：知识库 ================= */
 registerPage('kb','知识库','文档管理与检索状态',`
 <div class="grid" id="kbStats"></div>
+<div class="card"><h3>上传文档</h3><div class="sub">POST /api/knowledge-base/upload · 支持 pdf/txt/md/doc/docx/xls/xlsx，单文件 ≤50MB，上传后后台自动解析入库</div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <input type="file" id="kbFiles" multiple accept=".pdf,.txt,.md,.markdown,.doc,.docx,.xls,.xlsx" style="flex:1;min-width:260px">
+    <button class="btn" onclick="kbUpload()">上传并入库</button>
+  </div>
+  <div class="sub" id="kbUploadMsg" style="margin-top:8px"></div>
+</div>
 <div class="card"><h3>文档管理</h3><div class="sub">来自 /api/knowledge-base/documents · 支持查看与删除</div>
   <div class="tbwrap"><table class="tb"><thead><tr><th>ID</th><th>文件名</th><th>状态</th><th>分块</th><th>大小</th><th>操作</th></tr></thead><tbody id="kbTb">${loading()}</tbody></table></div>
 </div>
@@ -535,6 +542,24 @@ registerPage('kb','知识库','文档管理与检索状态',`
 });
 window.viewDoc=async id=>{try{const d=unwrap(await get('/api/knowledge-base/documents/'+id));openModal('文档详情 #'+id,jsonPre(d),`<button class="btn ghost" onclick="closeModal()">关闭</button>`);}catch(e){toast(e.message,'err');}};
 window.delDoc=async id=>{if(!confirm('确定删除该文档？'))return;try{await del('/api/knowledge-base/documents/'+id);toast('已删除','ok');pages.kb.inited=false;showPage('kb');}catch(e){toast(e.message,'err');}};
+// 上传：FormData 由浏览器自动带 multipart 边界，不能走默认 JSON 请求头
+window.kbUpload=async()=>{
+  const input=$('kbFiles');
+  if(!input.files||!input.files.length){toast('请先选择文件','err');return;}
+  const fd=new FormData();
+  for(const f of input.files)fd.append('files',f);
+  $('kbUploadMsg').textContent='上传中…';
+  try{
+    const res=await fetch('/api/knowledge-base/upload',{method:'POST',body:fd});
+    const body=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(body.detail||res.statusText);
+    toast(body.message||'上传成功','ok');
+    $('kbUploadMsg').textContent=(body.data||[]).map(d=>`✅ ${d.file_name}（${d.message||d.status}）`).join('；')+'，入库进行中，稍后自动刷新状态…';
+    input.value='';
+    // 后台解析需要一些时间：延迟多刷几次列表观察状态流转
+    for(const ms of [2000,6000,15000])setTimeout(()=>{pages.kb.inited=false;if(location.hash.includes('kb'))showPage('kb');},ms);
+  }catch(e){$('kbUploadMsg').textContent='';toast(e.message,'err');}
+};
 
 /* ================= 页面：RAG 评估 ================= */
 registerPage('evaluation','RAG 评估','检索与生成质量评估',`

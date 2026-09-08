@@ -178,6 +178,78 @@ class TestKnowledgeBaseAPI:
         assert resp.status_code == 200
         assert "total_documents" in resp.json()["data"]
 
+    def test_upload_unsupported_extension_rejected(self, client):
+        resp = client.post(
+            "/api/knowledge-base/upload",
+            files={"files": ("evil.exe", b"MZ", "application/octet-stream")},
+        )
+        assert resp.status_code == 400
+        assert "不支持的文件类型" in resp.json()["detail"]
+
+    def test_upload_empty_file_rejected(self, client):
+        resp = client.post(
+            "/api/knowledge-base/upload",
+            files={"files": ("empty.txt", b"", "text/plain")},
+        )
+        assert resp.status_code == 400
+        assert "文件为空" in resp.json()["detail"]
+
+    def test_upload_txt_flow(self, client, tmp_path, monkeypatch):
+        """上传 → 落盘建 pending 记录 → （桩掉的）后台入库 → 列表可见 → 删除。"""
+        # 落盘目录指向临时路径，不污染真实知识库
+        monkeypatch.setattr("app.rag.indexing.UPLOAD_DIR", tmp_path)
+        # TestClient 会同步执行 BackgroundTasks；真实入库依赖本地 embedding 模型，
+        # 这里桩掉只验证「上传 → 记录 → 任务派发」链路
+        ingested = []
+        monkeypatch.setattr(
+            "app.services.knowledge_base_service.KnowledgeBaseService.ingest_documents",
+            staticmethod(lambda ids: ingested.extend(ids)),
+        )
+
+        resp = client.post(
+            "/api/knowledge-base/upload",
+            files={"files": ("测试文档.txt", "第一章 测试内容".encode("utf-8"), "text/plain")},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "success"
+        doc = body["data"][0]
+        assert doc["file_name"] == "测试文档.txt"
+        assert doc["status"] == "pending"
+        assert doc["file_size"] > 0
+        # 后台任务已派发并执行（桩）
+        assert ingested == [doc["id"]]
+        # 文件真实落盘到临时目录
+        assert (tmp_path / "测试文档.txt").exists()
+
+        # 列表中可见
+        resp = client.get("/api/knowledge-base/documents", params={"limit": 100})
+        assert doc["id"] in [d["id"] for d in resp.json()["data"]]
+
+        # 详情
+        resp = client.get(f"/api/knowledge-base/documents/{doc['id']}")
+        assert resp.status_code == 200
+        assert resp.json()["data"]["file_name"] == "测试文档.txt"
+
+        # 删除（连同临时文件一起清理）
+        resp = client.delete(f"/api/knowledge-base/documents/{doc['id']}")
+        assert resp.status_code == 200
+        assert not (tmp_path / "测试文档.txt").exists()
+
+    def test_upload_same_name_gets_unique_suffix(self, client, tmp_path, monkeypatch):
+        monkeypatch.setattr("app.rag.indexing.UPLOAD_DIR", tmp_path)
+        monkeypatch.setattr(
+            "app.services.knowledge_base_service.KnowledgeBaseService.ingest_documents",
+            staticmethod(lambda ids: None),
+        )
+        content = "内容".encode("utf-8")
+        resp1 = client.post("/api/knowledge-base/upload", files={"files": ("a.txt", content, "text/plain")})
+        resp2 = client.post("/api/knowledge-base/upload", files={"files": ("a.txt", content, "text/plain")})
+        assert resp1.status_code == 200 and resp2.status_code == 200
+        name1 = resp1.json()["data"][0]["file_name"]
+        name2 = resp2.json()["data"][0]["file_name"]
+        assert name1 != name2  # 第二次上传同名文件应自动加哈希后缀，不覆盖
+
 
 class TestEvaluationAndEnterpriseAPI:
     """评估与企业级只读接口。"""

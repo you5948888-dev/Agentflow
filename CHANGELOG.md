@@ -15,6 +15,13 @@
 - 🔄 依赖：对齐 `requirements.txt` 与 `pyproject.toml`，移除已废弃的 `langchain-community` 回退，新增 CI lint
 - 📚 文档：修正 API 文档中过期的端口号（8089 → 8090）
 
+### 知识库文档上传
+- ✨ 功能：新增 `POST /api/knowledge-base/upload` 多文件上传接口——整批校验（类型/空文件/单文件 50MB/单批 20 个）后落盘 `knowledge_base/uploads/` 并创建 pending 记录，FastAPI BackgroundTasks 异步完成解析、清洗、切块、写入向量库，状态流转 pending → processing → completed/failed 可通过文档列表轮询观察
+- ✨ 前端：知识库页面新增「上传文档」卡片（文件多选 + 上传后自动刷新状态）
+- ⚡ 性能：`get_embedding_model()` 增加进程内缓存，逐份入库不再重复加载 BGE 权重
+- 🛡️ 健壮性：同名文件自动追加短哈希后缀避免覆盖；单份入库失败不影响同批其余文档，失败原因写入文档 metadata
+- 🧪 测试：新增 4 个上传链路测试（类型拒绝 / 空文件拒绝 / 完整流转 / 同名去重），总数 162 → 166
+
 ## [1.0.0] - 2026-08-14
 
 ### 新增

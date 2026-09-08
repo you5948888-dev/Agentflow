@@ -7,6 +7,7 @@
 - 向量库：使用本地 BGE embedding 写入 Chroma `vectorstore/`。
 """
 
+import functools
 import json
 import os
 import re
@@ -120,12 +121,15 @@ def convert_legacy_doc_to_docx(file_path: Path) -> Path | None:
                 pass
 
 
+@functools.lru_cache(maxsize=1)
 def get_embedding_model():
     """加载本地向量模型；仅使用新版 langchain_huggingface。
 
     旧版 `langchain_community.embeddings.HuggingFaceBgeEmbeddings` 已在
     LangChain 0.2 废弃，且 `langchain-community` 已整体 sunset，因此不再保留
     废弃回退：缺少依赖时直接抛出可操作的错误，避免在日志里残留弃用告警。
+
+    进程内缓存一份模型实例：逐份上传入库时不必反复从磁盘加载数百 MB 的 BGE 权重。
     """
 
     model_kwargs = {"device": "cuda" if torch.cuda.is_available() else "cpu"}

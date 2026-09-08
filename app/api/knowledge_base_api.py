@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from ..core import get_logger
@@ -11,6 +11,38 @@ from ..services.knowledge_base_service import KnowledgeBaseService
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/knowledge-base", tags=["知识库管理"])
+
+# 单批次最多上传文件数，防止一次请求拖垮解析队列
+MAX_FILES_PER_BATCH = 20
+
+
+@router.post("/upload", summary="上传文档到知识库")
+async def upload_documents(
+    background_tasks: BackgroundTasks,
+    files: List[UploadFile] = File(..., description="支持 pdf/txt/md/markdown/doc/docx/xls/xlsx"),
+):
+    """接收上传文件：落盘并创建 pending 记录后立即返回，解析入库在后台异步进行。
+
+    前端可通过轮询文档列表观察状态流转：pending → processing → completed/failed。
+    """
+    if len(files) > MAX_FILES_PER_BATCH:
+        raise HTTPException(status_code=400, detail=f"单批次最多上传 {MAX_FILES_PER_BATCH} 个文件")
+
+    try:
+        payload = [(f.filename or "unnamed", await f.read()) for f in files]
+        documents = KnowledgeBaseService.save_uploads(payload)
+        background_tasks.add_task(
+            KnowledgeBaseService.ingest_documents,
+            [d["id"] for d in documents],
+        )
+        return {
+            "status": "success",
+            "data": documents,
+            "message": f"已接收 {len(documents)} 个文件，后台解析入库中",
+        }
+    except Exception as e:
+        logger.error(f"上传文档失败: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("/documents", summary="获取文档列表")

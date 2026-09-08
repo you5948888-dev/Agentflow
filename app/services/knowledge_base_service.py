@@ -1,14 +1,17 @@
 """知识库管理服务模块。
 
 提供知识库管理功能：
+- 文档上传（落盘 + 异步解析入库）
 - 文档列表
 - 文档详情
 - 文档删除
 - 重建索引
 """
 
+import json
+import uuid
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from ..core import ConfigFactory, ErrorCode, ExceptionFactory, get_logger
 from ..core.database import DatabaseFactory
@@ -16,9 +19,98 @@ from ..models import Document
 
 logger = get_logger(__name__)
 
+# 单文件上传上限 50MB：防止超大文件拖垮解析与向量入库
+MAX_UPLOAD_SIZE = 50 * 1024 * 1024
+
 
 class KnowledgeBaseService:
     """知识库管理服务类。"""
+
+    @staticmethod
+    def save_uploads(files: List[Tuple[str, bytes]]) -> List[dict]:
+        """保存上传文件到 uploads 目录并创建 pending 状态的数据库记录。
+
+        Args:
+            files: [(原始文件名, 文件字节), ...]
+
+        Returns:
+            新建的文档记录列表（status=pending，等待后台入库）
+
+        Raises:
+            ValidationException: 文件类型不支持、文件为空或超过大小限制
+        """
+        from ..rag.indexing import SUPPORTED_EXTENSIONS, UPLOAD_DIR, ensure_directories
+
+        # 先整批校验：任一文件不合法即整批拒绝，避免"半成功"状态
+        for filename, data in files:
+            ext = Path(filename).suffix.lower()
+            if ext not in SUPPORTED_EXTENSIONS:
+                raise ExceptionFactory.validation(
+                    f"不支持的文件类型 {ext or '(无扩展名)'}：{filename}，"
+                    f"支持：{', '.join(sorted(SUPPORTED_EXTENSIONS))}"
+                )
+            if not data:
+                raise ExceptionFactory.validation(f"文件为空：{filename}")
+            if len(data) > MAX_UPLOAD_SIZE:
+                raise ExceptionFactory.validation(f"文件超过 50MB 限制（{len(data) / 1024 / 1024:.1f}MB）：{filename}")
+
+        ensure_directories()
+        saved = []
+        with DatabaseFactory.session_scope() as session:
+            for filename, data in files:
+                # 同名文件追加短哈希，避免覆盖已入库的同名文件
+                target = UPLOAD_DIR / Path(filename).name
+                if target.exists():
+                    target = UPLOAD_DIR / f"{target.stem}_{uuid.uuid4().hex[:8]}{target.suffix}"
+                target.write_bytes(data)
+
+                doc = Document(
+                    file_name=target.name,
+                    file_path=str(target),
+                    status="pending",
+                    file_size=len(data),
+                )
+                session.add(doc)
+                session.flush()
+                saved.append(doc.to_dict())
+
+        logger.info(f"接收上传文件 {len(saved)} 个: {[d['file_name'] for d in saved]}")
+        return saved
+
+    @staticmethod
+    def ingest_documents(document_ids: List[int]) -> None:
+        """后台入库任务：逐份解析、清洗、切块、写入向量库，并回写文档状态。
+
+        供 FastAPI BackgroundTasks 调用；单份失败不影响其余文档。
+        embedding 模型已在 indexing 模块内缓存，逐份处理不会重复加载权重。
+        """
+        from ..rag.indexing import ingest_uploaded_files
+
+        for doc_id in document_ids:
+            try:
+                with DatabaseFactory.session_scope() as session:
+                    doc = session.query(Document).filter(Document.id == doc_id).first()
+                    if doc is None:
+                        continue
+                    doc.status = "processing"
+                    session.flush()
+                    file_path = doc.file_path
+
+                stats = ingest_uploaded_files([Path(file_path)])
+
+                with DatabaseFactory.session_scope() as session:
+                    doc = session.query(Document).filter(Document.id == doc_id).first()
+                    if doc is not None:
+                        doc.status = "completed"
+                        doc.chunk_count = stats["document_count"]
+                logger.info(f"文档入库完成: id={doc_id}, 切块 {stats['document_count']} 个")
+            except Exception as e:
+                logger.error(f"文档入库失败: id={doc_id}: {e}")
+                with DatabaseFactory.session_scope() as session:
+                    doc = session.query(Document).filter(Document.id == doc_id).first()
+                    if doc is not None:
+                        doc.status = "failed"
+                        doc.metadata_json = json.dumps({"error": str(e)}, ensure_ascii=False)
 
     @staticmethod
     def get_documents(
