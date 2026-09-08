@@ -27,6 +27,8 @@ ENV/
 
 # 敏感信息 - 不要上传
 .env
+.env.*
+!.env.example
 .env.local
 .env.production
 .env.staging
