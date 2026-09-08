@@ -12,7 +12,7 @@ import json
 from datetime import datetime
 from typing import List, Optional
 
-from ..core import ErrorCode, ExceptionFactory, get_logger
+from ..core import BaseException, ErrorCode, ExceptionFactory, get_logger
 from ..core.database import DatabaseFactory
 from ..models import Conversation, Message
 from ..utils.helpers import utc_now
@@ -107,7 +107,7 @@ class ConversationService:
 
                 return conversation.to_dict(include_messages=True)
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"获取对话详情失败: {e}")
             raise ExceptionFactory.database_error(f"获取对话详情失败: {e}")
@@ -138,7 +138,7 @@ class ConversationService:
 
                 return conversation.to_dict()
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"更新对话标题失败: {e}")
             raise ExceptionFactory.database_error(f"更新对话标题失败: {e}")
@@ -169,7 +169,7 @@ class ConversationService:
                 logger.info(f"删除对话: {conversation_id}")
                 return True
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"删除对话失败: {e}")
             raise ExceptionFactory.database_error(f"删除对话失败: {e}")
@@ -228,7 +228,7 @@ class ConversationService:
 
                 return message.to_dict()
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"添加消息失败: {e}")
             raise ExceptionFactory.database_error(f"添加消息失败: {e}")

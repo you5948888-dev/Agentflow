@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from ..core import ErrorCode, ExceptionFactory, get_logger
+from ..core import BaseException, ErrorCode, ExceptionFactory, get_logger
 from ..core.provider_settings import vision_settings
 
 logger = get_logger(__name__)
@@ -184,7 +184,7 @@ class ImageProcessor(BaseModalityProcessor):
             else:
                 raise ExceptionFactory.validation("不支持的图片格式")
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             self.logger.error(f"图片处理失败: {e}")
             raise ExceptionFactory.wrap_exception(e)
@@ -269,7 +269,7 @@ class TableProcessor(BaseModalityProcessor):
         except ImportError:
             raise ExceptionFactory.validation("请安装 pandas")
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             self.logger.error(f"表格处理失败: {e}")
             raise ExceptionFactory.wrap_exception(e)

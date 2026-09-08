@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from ..core import ConfigFactory, ErrorCode, ExceptionFactory, get_logger
+from ..core import BaseException, ConfigFactory, ErrorCode, ExceptionFactory, get_logger
 from ..core.database import DatabaseFactory
 from ..models import Document
 
@@ -164,7 +164,7 @@ class KnowledgeBaseService:
 
                 return document.to_dict()
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"获取文档详情失败: {e}")
             raise ExceptionFactory.database_error(f"获取文档详情失败: {e}")
@@ -202,7 +202,7 @@ class KnowledgeBaseService:
                 logger.info(f"删除文档: {document_id}")
                 return True
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"删除文档失败: {e}")
             raise ExceptionFactory.database_error(f"删除文档失败: {e}")

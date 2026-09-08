@@ -9,7 +9,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from ..core import ErrorCode, ExceptionFactory, get_logger
+from ..core import BaseException, ErrorCode, ExceptionFactory, get_logger
 from ..core.database import DatabaseFactory
 from ..models import Feedback, Message
 
@@ -88,7 +88,7 @@ class FeedbackService:
                 logger.info(f"提交反馈: message_id={message_id}, rating={rating}")
                 return result
         except Exception as e:
-            if isinstance(e, Exception):
+            if isinstance(e, BaseException):
                 raise
             logger.error(f"提交反馈失败: {e}")
             raise ExceptionFactory.database_error(f"提交反馈失败: {e}")

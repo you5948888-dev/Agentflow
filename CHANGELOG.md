@@ -26,6 +26,7 @@
 - ✨ 功能：`ImageProcessor.extract_text`（视觉大模型 OCR）与 `analyze_image`（描述 + 对象 + 图中文字）由占位实现改为真实调用 OpenAI 兼容视觉接口（base64 data URL + 多模态 content），JSON 输出解析失败自动降级为纯文本描述
 - ⚙️ 配置：`provider_settings.vision_settings()` 三级解析——`VISION_*` 优先，回落当前提供商 `{PREFIX}_MULTIMODAL_*`（复用 config.yaml 已有的 `COMPANY_MULTIMODAL_*` 命名），最后公网缺省（DashScope + qwen-vl-max）；内网显式地址免 Key，公网缺省端点必须有 Key
 - 🧪 测试：新增 `test_multimodal.py` 11 个用例 + vision_settings 4 个用例，总数 166 → 181
+- 🐛 修复：4 个文件中 9 处 `isinstance(e, Exception)` 恒真判断导致异常包装成为死代码（原始数据库异常不记日志直接裸抛），改为 `BaseException`——领域异常上抛、未知异常记录日志并包装为 database_error
 
 ## [1.0.0] - 2026-08-14
 
