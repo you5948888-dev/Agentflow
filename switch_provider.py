@@ -70,30 +70,57 @@ def show_current_config():
     print("\n" + "=" * 60)
 
 
+def update_env_provider(provider_name):
+    """同步更新 .env 中的 AI_PROVIDER。
+
+    运行时对话/RAG 路径读取的是环境变量 AI_PROVIDER（见 app/core/provider_settings.py），
+    只改 config/config.yaml 不会影响实际调用，因此这里必须双写。
+    """
+    env_file = Path(".env")
+    lines = []
+    if env_file.exists():
+        lines = env_file.read_text(encoding='utf-8').splitlines()
+
+    replaced = False
+    for i, line in enumerate(lines):
+        if line.startswith("AI_PROVIDER"):
+            lines[i] = f"AI_PROVIDER={provider_name}"
+            replaced = True
+            break
+    if not replaced:
+        lines.append(f"AI_PROVIDER={provider_name}")
+
+    env_file.write_text("\n".join(lines) + "\n", encoding='utf-8')
+    print(f"  已同步 .env: AI_PROVIDER={provider_name}（运行时对话/RAG 路径生效）")
+
+
 def switch_provider(provider_name):
     """切换提供商"""
     config = load_config()
     if not config:
         return
-    
+
     # 检查提供商是否存在
     ai_models = config.get('ai_models', {})
     providers = ai_models.get('providers', {})
-    
+
     if provider_name not in providers:
         print(f"错误: 提供商 '{provider_name}' 不存在")
         print(f"可用的提供商: {', '.join(providers.keys())}")
         return
-    
+
     # 切换提供商
     if 'defaults' not in ai_models:
         ai_models['defaults'] = {}
-    
+
     ai_models['defaults']['current_provider'] = provider_name
-    
+
     # 保存配置
     save_config(config)
-    
+
+    # 同步 .env（运行时实际生效的那一份）
+    update_env_provider(provider_name)
+
     provider_info = providers[provider_name]
     print(f"OK 已切换到提供商: {provider_info.get('name', provider_name)}")
     print(f"  描述: {provider_info.get('description', '')}")
