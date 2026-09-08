@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from ..core import BaseException
 from ..core.provider_settings import current_provider, text_settings
 
 router = APIRouter(prefix="/api/chat", tags=["AI 对话"])
@@ -123,6 +124,8 @@ async def chat(req: ChatRequest):
         return {"reply": content, "model": model, "provider": settings["provider"], "usage": data.get("usage", {})}
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=502, detail=f"模型服务返回 {e.response.status_code}: {e.response.text[:300]}")
+    except BaseException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"连接模型服务失败: {e}")
 

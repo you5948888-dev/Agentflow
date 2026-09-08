@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..tools.marketplace import ToolMarketplace
 from ..tools.registry import get_tool_manager, get_tool_registry
 
@@ -68,6 +68,8 @@ async def list_tools():
     """列出所有已注册工具及其参数定义。"""
     try:
         return {"status": "success", "data": get_tool_manager().get_all_tools()}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取工具列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -78,6 +80,8 @@ async def get_tool_schemas():
     """获取所有工具的 JSON Schema，供 LLM Function Calling 使用。"""
     try:
         return {"status": "success", "data": get_tool_manager().get_schemas()}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取工具 Schema 失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -113,6 +117,8 @@ async def execute_tool(name: str, request: ToolExecuteRequest):
         result = manager.execute_tool(name, **request.params)
         return {"status": "success", "data": {"name": name, "result": result}}
     except HTTPException:
+        raise
+    except BaseException:
         raise
     except Exception as e:
         logger.error(f"执行工具 {name} 失败: {e}")

@@ -25,7 +25,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..core.database import DatabaseFactory
 from ..models import Document
 

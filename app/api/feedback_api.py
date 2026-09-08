@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..services.feedback_service import FeedbackService
 from ..services.recommendation_service import RecommendationService
 
@@ -36,6 +36,8 @@ async def submit_feedback(request: SubmitFeedbackRequest):
             feedback_type=request.feedback_type,
         )
         return {"status": "success", "data": feedback}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"提交反馈失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -47,6 +49,8 @@ async def get_feedback_statistics():
     try:
         stats = FeedbackService.get_feedback_statistics()
         return {"status": "success", "data": stats}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取反馈统计失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -61,6 +65,8 @@ async def get_recent_feedbacks(
     try:
         feedbacks = FeedbackService.get_recent_feedbacks(limit=limit, offset=offset)
         return {"status": "success", "data": feedbacks}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取反馈列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -78,6 +84,8 @@ async def get_recommendations(
             limit=limit,
         )
         return {"status": "success", "data": recommendations}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取推荐失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -95,6 +103,8 @@ async def get_similar_questions(
             limit=limit,
         )
         return {"status": "success", "data": similar}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取相似问题失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..services.conversation_service import ConversationService
 
 logger = get_logger(__name__)
@@ -43,6 +43,8 @@ async def create_conversation(request: CreateConversationRequest):
             title=request.title,
         )
         return {"status": "success", "data": conversation}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"创建对话失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -62,6 +64,8 @@ async def get_conversations(
             offset=offset,
         )
         return {"status": "success", "data": conversations}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取对话列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -73,6 +77,8 @@ async def get_conversation(conversation_id: int):
     try:
         conversation = ConversationService.get_conversation(conversation_id)
         return {"status": "success", "data": conversation}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取对话详情失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -90,6 +96,8 @@ async def update_conversation_title(
             title=request.title,
         )
         return {"status": "success", "data": conversation}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"更新对话标题失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -101,6 +109,8 @@ async def delete_conversation(conversation_id: int):
     try:
         ConversationService.delete_conversation(conversation_id)
         return {"status": "success", "message": "对话已删除"}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"删除对话失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -120,6 +130,8 @@ async def add_message(
             metadata=request.metadata,
         )
         return {"status": "success", "data": message}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"添加消息失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -139,6 +151,8 @@ async def get_messages(
             offset=offset,
         )
         return {"status": "success", "data": messages}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取消息历史失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

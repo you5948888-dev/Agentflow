@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..core.auth import AuthService, get_current_user, require_auth
 
 logger = get_logger(__name__)
@@ -76,6 +76,8 @@ async def login(request: LoginRequest):
         }
     except HTTPException:
         raise
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"登录失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -110,6 +112,8 @@ async def register(request: RegisterRequest):
         }
     except HTTPException:
         raise
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"注册失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -142,6 +146,8 @@ async def refresh_token(user: dict = Depends(require_auth)):
                 "expires_in": AuthService.get_expire_minutes() * 60,
             },
         }
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"刷新Token失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..human_in_loop import get_human_in_loop
 from ..memory import get_memory_manager
 from ..reflection import reflect_answer
@@ -39,6 +39,8 @@ async def get_memory_context(
                 "recent_messages": recent,
             },
         }
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取上下文失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -56,6 +58,8 @@ async def add_memory_message(
         manager = get_memory_manager(user_id, conversation_id)
         manager.add_message(content, role)
         return {"status": "success"}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"添加消息失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -72,6 +76,8 @@ async def search_memory(
         manager = get_memory_manager(user_id)
         results = manager.search_history(query, limit)
         return {"status": "success", "data": results}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"搜索记忆失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -98,6 +104,8 @@ async def evaluate_answer(request: ReflectRequest):
             context=request.context,
         )
         return {"status": "success", "data": result.to_dict()}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"评估失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -121,6 +129,8 @@ async def get_pending_reviews(limit: int = Query(10)):
         hitl = get_human_in_loop()
         reviews = hitl.get_pending_reviews(limit)
         return {"status": "success", "data": [r.to_dict() for r in reviews]}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取待审核列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -137,6 +147,8 @@ async def approve_review(request_id: str, request: ReviewActionRequest):
         return {"status": "success"}
     except HTTPException:
         raise
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"批准审核失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -152,6 +164,8 @@ async def reject_review(request_id: str, request: ReviewActionRequest):
             raise HTTPException(status_code=404, detail="审核请求不存在")
         return {"status": "success"}
     except HTTPException:
+        raise
+    except BaseException:
         raise
     except Exception as e:
         logger.error(f"拒绝审核失败: {e}")
@@ -177,6 +191,8 @@ async def modify_review(request_id: str, request: ReviewActionRequest):
         return {"status": "success"}
     except HTTPException:
         raise
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"修改答案失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -189,6 +205,8 @@ async def get_review_statistics():
         hitl = get_human_in_loop()
         stats = hitl.get_statistics()
         return {"status": "success", "data": stats}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取统计失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

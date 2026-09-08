@@ -178,13 +178,19 @@ class TestKnowledgeBaseAPI:
         assert resp.status_code == 200
         assert "total_documents" in resp.json()["data"]
 
+    def test_document_not_found_returns_404(self, client):
+        """领域 NotFound 异常应穿透 API 兜底，由全局处理器映射为 404。"""
+        resp = client.get("/api/knowledge-base/documents/99999999")
+        assert resp.status_code == 404
+        assert "不存在" in resp.json()["message"]
+
     def test_upload_unsupported_extension_rejected(self, client):
         resp = client.post(
             "/api/knowledge-base/upload",
             files={"files": ("evil.exe", b"MZ", "application/octet-stream")},
         )
         assert resp.status_code == 400
-        assert "不支持的文件类型" in resp.json()["detail"]
+        assert "不支持的文件类型" in resp.json()["message"]
 
     def test_upload_empty_file_rejected(self, client):
         resp = client.post(
@@ -192,7 +198,7 @@ class TestKnowledgeBaseAPI:
             files={"files": ("empty.txt", b"", "text/plain")},
         )
         assert resp.status_code == 400
-        assert "文件为空" in resp.json()["detail"]
+        assert "文件为空" in resp.json()["message"]
 
     def test_upload_txt_flow(self, client, tmp_path, monkeypatch):
         """上传 → 落盘建 pending 记录 → （桩掉的）后台入库 → 列表可见 → 删除。"""

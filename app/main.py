@@ -130,14 +130,20 @@ app.include_router(workflow_router)
 app.include_router(rag_chat_router)
 app.include_router(enterprise_router)
 
-# ============ 中间件（限流 + API 计费用量记录） ============
+# ============ 中间件（限流 + API 计费用量记录）与全局异常处理 ============
 
 from app.enterprise.billing import register_usage_middleware
+from app.middleware import register_exception_handlers
 from app.middleware.rate_limit import register_rate_limit
 
 # 说明：中间件按注册逆序生效；限流与用量记录互不影响。
 register_usage_middleware(app)
 register_rate_limit(app)
+
+# 统一异常出口：BaseException → 各自状态码（404/400/...），
+# ValueError → 400，其余未捕获异常 → 500 + request_id。
+# API 层用 `except BaseException: raise` 把领域异常透传到这里。
+register_exception_handlers(app)
 
 # ============ 页面 & 基础接口 ============
 

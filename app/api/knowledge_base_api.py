@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..services.knowledge_base_service import KnowledgeBaseService
 
 logger = get_logger(__name__)
@@ -40,6 +40,8 @@ async def upload_documents(
             "data": documents,
             "message": f"已接收 {len(documents)} 个文件，后台解析入库中",
         }
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"上传文档失败: {e}")
         raise HTTPException(status_code=400, detail=str(e))
@@ -59,6 +61,8 @@ async def get_documents(
             offset=offset,
         )
         return {"status": "success", "data": documents}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取文档列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -70,6 +74,8 @@ async def get_document(document_id: int):
     try:
         document = KnowledgeBaseService.get_document(document_id)
         return {"status": "success", "data": document}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取文档详情失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -81,6 +87,8 @@ async def delete_document(document_id: int):
     try:
         KnowledgeBaseService.delete_document(document_id)
         return {"status": "success", "message": "文档已删除"}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"删除文档失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -92,6 +100,8 @@ async def get_statistics():
     try:
         stats = KnowledgeBaseService.get_statistics()
         return {"status": "success", "data": stats}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取知识库统计失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

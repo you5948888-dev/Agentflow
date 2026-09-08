@@ -11,7 +11,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..services.qa_service import QAService
 
 logger = get_logger(__name__)
@@ -34,6 +34,8 @@ async def get_agents():
     try:
         agents = QAService.get_agents_info()
         return {"status": "success", "data": agents}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取智能体列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -59,6 +61,8 @@ async def get_agent_detail(agent_id: str):
         return {"status": "success", "data": target}
     except HTTPException:
         raise
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取智能体详情失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -75,6 +79,8 @@ async def test_routing(
     try:
         routing_info = QAService.get_routing_info(query)
         return {"status": "success", "data": routing_info}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"路由测试失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -88,6 +94,8 @@ async def get_routing_config():
 
         config = get_config("multi_agent", {})
         return {"status": "success", "data": config}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取路由配置失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -107,6 +115,8 @@ async def update_routing_config(request: UpdateRoutingConfigRequest):
             agents=request.agents,
         )
         return {"status": "success", "data": config}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"更新路由配置失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

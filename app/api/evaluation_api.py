@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..evaluation import EvalSample, RAGEvaluator, evaluate_rag
 
 logger = get_logger(__name__)
@@ -39,6 +39,8 @@ async def evaluate_single(request: EvaluateRequest):
             ground_truth=request.ground_truth,
         )
         return {"status": "success", "data": result}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"评估失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -62,6 +64,8 @@ async def evaluate_batch(request: EvaluateBatchRequest):
 
         result = evaluator.evaluate_batch(samples)
         return {"status": "success", "data": result}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"批量评估失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))

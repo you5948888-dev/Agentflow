@@ -28,6 +28,11 @@
 - 🧪 测试：新增 `test_multimodal.py` 11 个用例 + vision_settings 4 个用例，总数 166 → 181
 - 🐛 修复：4 个文件中 9 处 `isinstance(e, Exception)` 恒真判断导致异常包装成为死代码（原始数据库异常不记日志直接裸抛），改为 `BaseException`——领域异常上抛、未知异常记录日志并包装为 database_error
 
+### 全局异常处理链路贯通
+- 🐛 严重修复：`register_exception_handlers` 定义后从未注册（死代码），已在 `app/main.py` 接线——BaseException 按各自状态码响应、ValueError → 400、未捕获异常 → 500 + request_id
+- ♻️ 重构：12 个 API 文件的 44 处兜底 `except Exception` 前插入 `except BaseException: raise`，领域异常不再被统一吞成 500（文档不存在现在正确返回 404）；SSE 流式错误事件与降级用 catch 块保持原样
+- 🧪 测试：新增 not-found → 404 回归用例，总数 181 → 182
+
 ## [1.0.0] - 2026-08-14
 
 ### 新增

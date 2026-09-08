@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core import get_logger
+from ..core import BaseException, get_logger
 from ..workflows import LangGraphEngine, get_langgraph_engine
 
 logger = get_logger(__name__)
@@ -144,6 +144,8 @@ async def list_workflows():
                 wf["name"] = meta.get("name", wf["name"])
                 wf["description"] = meta.get("description", "")
         return {"status": "success", "data": workflows}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"获取工作流列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -162,6 +164,8 @@ async def create_workflow(defn: WorkflowDefinition):
         engine.create_workflow(defn.id, _to_engine_definition(defn))
         _workflow_store[defn.id] = defn.model_dump()
         return {"status": "success", "data": {"id": defn.id, "name": defn.name}}
+    except BaseException:
+        raise
     except Exception as e:
         logger.error(f"创建工作流失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -207,6 +211,8 @@ async def execute_workflow(workflow_id: str, request: ExecuteRequest):
             return {"status": "error", "data": result}
         return {"status": "success", "data": result}
     except HTTPException:
+        raise
+    except BaseException:
         raise
     except Exception as e:
         logger.error(f"执行工作流失败: {e}")
