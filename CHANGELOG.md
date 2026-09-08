@@ -3,7 +3,10 @@
 ## [未发布] - 2026-09-08
 
 ### 工程化收尾
+- 🐛 严重修复：`.gitignore` 中 `models/` 模式误伤 `app/models/` ORM 源码目录（7 个源文件此前未被版本控制），改为锚定根目录 `/models/` 并将源码纳入追踪
 - 🔒 安全：停止追踪含真实密钥的 `.env.company` / `.env.public`，以占位符替换真实凭据并更新 `.gitignore`
+- 🧪 测试：`test_api.py` 由占位改为 16 个真实端到端接口测试（TestClient + 独立临时 SQLite + lifespan 初始化）
+- 🐛 兼容：新增 `utils.helpers.utc_now()`，替换 8 个文件中 14 处 Python 3.12 弃用的 `datetime.utcnow()`
 - 🧹 清理：移除残留的空 `core/` 包（真实实现位于 `app/core/`）
 - 🌐 功能：实现 `translate_text` 工具，调用公司内网 OpenAI 兼容接口完成中英互译（原为占位返回）
 - ✅ 测试：补充 agents / config / core / helpers / memory / reflection / retrieval / evaluation / tools / api 等模块单元测试，用例数增至 141
