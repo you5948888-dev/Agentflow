@@ -82,3 +82,45 @@ def text_settings(provider: Optional[str] = None) -> Dict[str, str]:
     # 内网按地址判断可用（走内网鉴权可能免 key）；公网一律要求 API Key
     available = bool(base) if provider == "company_internal" else bool(base and key)
     return {"provider": provider, "base": base, "key": key, "model": model, "available": available}
+
+
+# 视觉模型缺省端点：DashScope 兼容模式的 qwen-vl-max 是公网最常用的视觉模型
+VISION_DEFAULT_URL = "https://dashscope.aliyuncs.com/compatible-mode"
+VISION_DEFAULT_MODEL = "qwen-vl-max"
+
+# 提供商 → MULTIMODAL 环境变量前缀（与 config/config.yaml 的命名约定一致）
+_PROVIDER_ENV_PREFIX = {
+    "company_internal": "COMPANY",
+    "public": "PUBLIC",
+    "deepseek": "DEEPSEEK",
+    "mimo": "MIMO",
+    "openai": "OPENAI",
+}
+
+
+def vision_settings(provider: Optional[str] = None) -> Dict[str, str]:
+    """解析视觉（多模态）模型连接配置。
+
+    解析优先级（与文本配置保持同一套命名约定）：
+    1. 全局 `VISION_URL` / `VISION_KEY` / `VISION_MODEL`
+    2. 当前提供商的 `{PREFIX}_MULTIMODAL_URL` / `{PREFIX}_MULTIMODAL_KEY` / `{PREFIX}_MULTIMODAL_MODEL`
+       （company_internal 对应 config.yaml 里已有的 `COMPANY_MULTIMODAL_*`）
+    3. DashScope 兼容端点 + qwen-vl-max 缺省值
+
+    可用性判断同 text_settings：内网按地址即可，公网要求 API Key。
+
+    Returns:
+        {"provider", "base", "key", "model", "available"}，含义同 text_settings
+    """
+    provider = provider or current_provider()
+    prefix = _PROVIDER_ENV_PREFIX.get(provider, provider.upper())
+
+    explicit_base = os.getenv("VISION_URL") or os.getenv(f"{prefix}_MULTIMODAL_URL", "")
+    base = (explicit_base or VISION_DEFAULT_URL).rstrip("/")
+    key = os.getenv("VISION_KEY") or os.getenv(f"{prefix}_MULTIMODAL_KEY", "")
+    model = os.getenv("VISION_MODEL") or os.getenv(f"{prefix}_MULTIMODAL_MODEL", "") or VISION_DEFAULT_MODEL
+
+    # 内网「免 key 按地址可用」仅适用于显式配置的内网地址；
+    # 回落到公网缺省端点时必须持有 API Key，否则调用必然 401
+    available = bool(key) or (provider == "company_internal" and bool(explicit_base))
+    return {"provider": provider, "base": base, "key": key, "model": model, "available": available}

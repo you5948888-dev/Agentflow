@@ -65,4 +65,5 @@ __all__ = [
     "PROVIDER_DEFAULTS",
     "current_provider",
     "text_settings",
+    "vision_settings",
 ]

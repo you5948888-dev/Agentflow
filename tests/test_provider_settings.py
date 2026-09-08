@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.core.provider_settings import current_provider, text_settings
+from app.core.provider_settings import current_provider, text_settings, vision_settings
 
 
 @pytest.fixture()
@@ -36,6 +36,15 @@ def clean_env(monkeypatch):
         "OPENAI_URL",
         "OPENAI_KEY",
         "OPENAI_MODEL",
+        "VISION_URL",
+        "VISION_KEY",
+        "VISION_MODEL",
+        "COMPANY_MULTIMODAL_URL",
+        "COMPANY_MULTIMODAL_KEY",
+        "COMPANY_MULTIMODAL_MODEL",
+        "PUBLIC_MULTIMODAL_URL",
+        "PUBLIC_MULTIMODAL_KEY",
+        "PUBLIC_MULTIMODAL_MODEL",
     ]
     for k in keys:
         monkeypatch.delenv(k, raising=False)
@@ -143,6 +152,45 @@ class TestModelAPI:
             monkeypatch.delenv(k, raising=False)
         resp = client.post("/api/models/switch", json={"provider": "mimo"})
         assert resp.status_code == 400
+
+
+class TestVisionSettings:
+    """视觉模型配置解析：VISION_* 优先，回落 {PREFIX}_MULTIMODAL_*，最后公网缺省。"""
+
+    def test_defaults_and_key_requirement(self, clean_env):
+        s = vision_settings()
+        assert s["base"] == "https://dashscope.aliyuncs.com/compatible-mode"
+        assert s["model"] == "qwen-vl-max"
+        assert s["available"] is False  # 公网缺省端点无 Key 不可用
+
+        clean_env.setenv("VISION_KEY", "sk-v")
+        s = vision_settings()
+        assert s["available"] is True
+
+    def test_env_override(self, clean_env):
+        clean_env.setenv("VISION_URL", "http://10.0.0.1:9000/")
+        clean_env.setenv("VISION_KEY", "k")
+        clean_env.setenv("VISION_MODEL", "Qwen2-VL-7B")
+        s = vision_settings()
+        assert s["base"] == "http://10.0.0.1:9000"  # 尾部斜杠被裁掉
+        assert s["model"] == "Qwen2-VL-7B"
+
+    def test_company_multimodal_fallback(self, clean_env):
+        """company_internal 下 COMPANY_MULTIMODAL_* 生效且内网地址免 Key。"""
+        clean_env.setenv("COMPANY_MULTIMODAL_URL", "http://10.0.0.2:8000")
+        clean_env.setenv("COMPANY_MULTIMODAL_MODEL", "qwen2.5-vl-32b-Instruct")
+        s = vision_settings()
+        assert s["provider"] == "company_internal"
+        assert s["base"] == "http://10.0.0.2:8000"
+        assert s["model"] == "qwen2.5-vl-32b-Instruct"
+        assert s["available"] is True  # 显式内网地址免 Key
+
+    def test_vision_env_takes_priority_over_provider_vars(self, clean_env):
+        clean_env.setenv("COMPANY_MULTIMODAL_URL", "http://10.0.0.2:8000")
+        clean_env.setenv("VISION_URL", "http://10.0.0.3:9000")
+        clean_env.setenv("VISION_KEY", "k")
+        s = vision_settings()
+        assert s["base"] == "http://10.0.0.3:9000"
 
 
 if __name__ == "__main__":

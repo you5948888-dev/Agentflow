@@ -22,6 +22,11 @@
 - 🛡️ 健壮性：同名文件自动追加短哈希后缀避免覆盖；单份入库失败不影响同批其余文档，失败原因写入文档 metadata
 - 🧪 测试：新增 4 个上传链路测试（类型拒绝 / 空文件拒绝 / 完整流转 / 同名去重），总数 162 → 166
 
+### 多模态图像能力落地
+- ✨ 功能：`ImageProcessor.extract_text`（视觉大模型 OCR）与 `analyze_image`（描述 + 对象 + 图中文字）由占位实现改为真实调用 OpenAI 兼容视觉接口（base64 data URL + 多模态 content），JSON 输出解析失败自动降级为纯文本描述
+- ⚙️ 配置：`provider_settings.vision_settings()` 三级解析——`VISION_*` 优先，回落当前提供商 `{PREFIX}_MULTIMODAL_*`（复用 config.yaml 已有的 `COMPANY_MULTIMODAL_*` 命名），最后公网缺省（DashScope + qwen-vl-max）；内网显式地址免 Key，公网缺省端点必须有 Key
+- 🧪 测试：新增 `test_multimodal.py` 11 个用例 + vision_settings 4 个用例，总数 166 → 181
+
 ## [1.0.0] - 2026-08-14
 
 ### 新增
