@@ -37,7 +37,7 @@ reranker:
 vectorstore:
   type: "chroma"                       # 向量库类型
   persist_directory: "vectorstore"     # 持久化目录
-  collection_name: "academic_qa"       # 集合名称
+  collection_name: "agentflow"       # 集合名称
 
 # ---- 文档切块配置 ----
 chunking:

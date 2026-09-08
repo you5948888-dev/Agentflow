@@ -15,7 +15,7 @@ server:
 database:
   # 写库（主库）
   write:
-    url: "postgresql://user:password@localhost:5432/academic_qa"
+    url: "postgresql://user:password@localhost:5432/agentflow"
     pool_size: 20
     max_overflow: 30
     pool_timeout: 30
@@ -23,7 +23,7 @@ database:
   
   # 读库（从库，可选）
   read:
-    url: "postgresql://user:password@localhost:5433/academic_qa"
+    url: "postgresql://user:password@localhost:5433/agentflow"
     pool_size: 30
     max_overflow: 50
 
@@ -106,7 +106,7 @@ audit:
 monitoring:
   prometheus:
     enabled: true
-    path: "/metrics"
+    path: "/metrics/prometheus"
   tracing:
     enabled: true
     sample_rate: 0.1

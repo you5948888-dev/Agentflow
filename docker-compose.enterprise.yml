@@ -9,7 +9,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8089:8089"
+      - "8090:8090"
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
@@ -17,8 +17,8 @@ services:
       - ./vectorstore:/app/vectorstore
       - ./config:/app/config
     environment:
-      - TONGYI_API_KEY=${TONGYI_API_KEY}
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/academic_qa
+      - AI_PROVIDER=${AI_PROVIDER:-company_internal}
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/agentflow
       - REDIS_URL=redis://redis:6379/0
       - JWT_SECRET_KEY=${JWT_SECRET_KEY}
     depends_on:
@@ -26,7 +26,7 @@ services:
       - redis
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8089/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8090/"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -46,11 +46,10 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=academic_qa
+      - POSTGRES_DB=agentflow
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -68,7 +67,7 @@ services:
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=academic_qa
+      - POSTGRES_DB=agentflow
     depends_on:
       - postgres
     restart: unless-stopped

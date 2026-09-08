@@ -396,7 +396,7 @@ def get_vectorstore() -> Chroma:
     return Chroma(
         persist_directory=str(VECTORSTORE_DIR),
         embedding_function=get_embedding_model(),
-        collection_name="academic_qa",
+        collection_name="agentflow",
     )
 
 
@@ -416,7 +416,7 @@ def rebuild_vectorstore(documents: list[Document] | None = None) -> dict:
         documents=documents,
         embedding=get_embedding_model(),
         persist_directory=str(VECTORSTORE_DIR),
-        collection_name="academic_qa",
+        collection_name="agentflow",
     )
 
     return {
