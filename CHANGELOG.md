@@ -3,6 +3,7 @@
 ## [未发布] - 2026-09-08
 
 ### 工程化收尾
+- 🔗 架构修复：打通模型切换链路——新增 `app/core/provider_settings.py` 统一解析 `AI_PROVIDER` → URL/KEY/MODEL，`/api/models/switch` 切换后 chat、RAG 问答、翻译工具全部跟随生效（此前切换只改环境变量，实际调用路径硬编码公司内网）；为 public/deepseek/openai 内置官方 OpenAI 兼容默认端点
 - 🐛 严重修复：`.gitignore` 中 `models/` 模式误伤 `app/models/` ORM 源码目录（7 个源文件此前未被版本控制），改为锚定根目录 `/models/` 并将源码纳入追踪
 - 🔒 安全：停止追踪含真实密钥的 `.env.company` / `.env.public`，以占位符替换真实凭据并更新 `.gitignore`
 - 🧪 测试：`test_api.py` 由占位改为 16 个真实端到端接口测试（TestClient + 独立临时 SQLite + lifespan 初始化）

@@ -28,6 +28,7 @@ from .exceptions import (
 )
 from .llm_factory import BaseLLM, LLMFactory, LLMProvider, get_llm
 from .logger import LoggerFactory, get_logger
+from .provider_settings import PROVIDER_DEFAULTS, current_provider, text_settings
 
 __all__ = [
     # 日志
@@ -60,4 +61,8 @@ __all__ = [
     "get_llm",
     "BaseLLM",
     "LLMProvider",
+    # 提供商解析
+    "PROVIDER_DEFAULTS",
+    "current_provider",
+    "text_settings",
 ]

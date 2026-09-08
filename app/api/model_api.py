@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from ..core.provider_settings import current_provider, text_settings
+
 load_dotenv()
 
 router = APIRouter(prefix="/api/models", tags=["模型管理"])
@@ -61,59 +63,40 @@ PROVIDERS = {
 
 def get_current_provider() -> str:
     """获取当前提供商"""
-    return os.getenv("AI_PROVIDER", "company_internal")
+    return current_provider()
 
 
 def get_provider_config(provider: str) -> Dict[str, Any]:
-    """获取提供商配置"""
+    """获取提供商配置（与 chat/rag 调用路径共用同一解析，含默认 URL）。"""
+    settings = text_settings(provider)
+    config: Dict[str, Any] = {
+        "text_url": settings["base"] or None,
+        "text_key": settings["key"] or None,
+        "text_model": settings["model"] or None,
+    }
+
+    # embedding 相关配置仅内网/公网提供
     if provider == "company_internal":
-        return {
-            "text_url": os.getenv("COMPANY_TEXT_URL"),
-            "text_key": os.getenv("COMPANY_TEXT_KEY"),
-            "text_model": os.getenv("COMPANY_TEXT_MODEL"),
-            "embed_url": os.getenv("COMPANY_EMBED_URL"),
-            "embed_model": os.getenv("COMPANY_EMBED_MODEL"),
-        }
+        config.update(
+            {
+                "embed_url": os.getenv("COMPANY_EMBED_URL"),
+                "embed_model": os.getenv("COMPANY_EMBED_MODEL"),
+            }
+        )
     elif provider == "public":
-        return {
-            "text_url": os.getenv("PUBLIC_TEXT_URL"),
-            "text_key": os.getenv("PUBLIC_TEXT_KEY"),
-            "text_model": os.getenv("PUBLIC_TEXT_MODEL"),
-            "embed_url": os.getenv("PUBLIC_EMBED_URL"),
-            "embed_key": os.getenv("PUBLIC_EMBED_KEY"),
-            "embed_model": os.getenv("PUBLIC_EMBED_MODEL"),
-        }
-    elif provider == "deepseek":
-        return {
-            "text_url": os.getenv("DEEPSEEK_URL"),
-            "text_key": os.getenv("DEEPSEEK_KEY"),
-            "text_model": os.getenv("DEEPSEEK_MODEL"),
-        }
-    elif provider == "mimo":
-        return {
-            "text_url": os.getenv("MIMO_URL"),
-            "text_key": os.getenv("MIMO_KEY"),
-            "text_model": os.getenv("MIMO_MODEL"),
-        }
-    elif provider == "openai":
-        return {
-            "text_url": os.getenv("OPENAI_URL"),
-            "text_key": os.getenv("OPENAI_KEY"),
-            "text_model": os.getenv("OPENAI_MODEL"),
-        }
-    return {}
+        config.update(
+            {
+                "embed_url": os.getenv("PUBLIC_EMBED_URL"),
+                "embed_key": os.getenv("PUBLIC_EMBED_KEY"),
+                "embed_model": os.getenv("PUBLIC_EMBED_MODEL"),
+            }
+        )
+    return config
 
 
 def check_provider_available(provider: str) -> bool:
-    """检查提供商是否可用"""
-    config = get_provider_config(provider)
-
-    # 公司内网检查URL
-    if provider == "company_internal":
-        return bool(config.get("text_url"))
-
-    # 其他提供商检查API Key
-    return bool(config.get("text_key"))
+    """检查提供商是否可用（内网看 URL，公网看 Key，与调用路径一致）。"""
+    return text_settings(provider)["available"]
 
 
 @router.get("/current", response_model=ModelInfo)

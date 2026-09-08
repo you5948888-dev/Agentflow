@@ -160,29 +160,29 @@ class TextTranslatorTool(BaseTool):
 
     @staticmethod
     def _translate(text: str, target_lang: str) -> str:
-        """调用 OpenAI 兼容接口翻译，失败时返回可读的错误提示。"""
-        import os
-
+        """调用 OpenAI 兼容接口翻译（跟随当前 AI_PROVIDER），失败时返回可读的错误提示。"""
         import httpx
 
-        base = os.getenv("COMPANY_TEXT_URL", "http://1.194.201.134:50178").rstrip("/")
-        api_key = os.getenv("COMPANY_TEXT_KEY", "")
-        model = os.getenv("COMPANY_TEXT_MODEL", "Qwen3-32B-FP8")
-        lang_name = "英文" if target_lang == "en" else "中文"
+        from ..core.provider_settings import text_settings
 
+        settings = text_settings()
+        if not settings["available"]:
+            return f"翻译失败：提供商 {settings['provider']} 未完整配置（请在 .env 中补齐 URL/KEY）"
+
+        lang_name = "英文" if target_lang == "en" else "中文"
         prompt = f"请将以下内容翻译成{lang_name}。只输出译文本身，不要添加任何解释、说明或额外格式。\n\n{text}"
 
         try:
             resp = httpx.post(
-                f"{base}/v1/chat/completions",
+                f"{settings['base']}/v1/chat/completions",
                 json={
-                    "model": model,
+                    "model": settings["model"],
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.3,
                     "max_tokens": 2048,
                     "stream": False,
                 },
-                headers={"Authorization": f"Bearer {api_key}"},
+                headers={"Authorization": f"Bearer {settings['key']}"},
                 timeout=30.0,
             )
             resp.raise_for_status()

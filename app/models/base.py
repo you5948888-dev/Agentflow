@@ -16,6 +16,7 @@ def parse_json(raw: Optional[str]) -> dict:
     if not raw:
         return {}
     import json
+
     try:
         data = json.loads(raw)
         return data if isinstance(data, dict) else {}

@@ -16,9 +16,7 @@ class Message(Base):
     __tablename__ = "messages"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    conversation_id = Column(
-        Integer, ForeignKey("conversations.id"), nullable=False, index=True
-    )
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
     role = Column(String(20), nullable=False)  # user / assistant / system
     content = Column(Text, nullable=False)
     metadata_json = Column(Text, nullable=True)

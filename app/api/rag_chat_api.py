@@ -33,8 +33,9 @@ logger = get_logger("rag_chat")
 
 router = APIRouter(prefix="/chat", tags=["RAG 问答"])
 
-# 复用聊天模型的真实模型名解析逻辑
-from .chat_api import API_KEY, TEXT_BASE, TIMEOUT, resolve_model, served_models
+# 复用聊天模型的真实模型名解析逻辑与提供商解析（切换 AI_PROVIDER 后自动生效）
+from ..core.provider_settings import text_settings
+from .chat_api import TIMEOUT, resolve_model
 
 # 从文档 1.1 配置的向量模型地址（若未配置则忽略向量检索）
 EMBEDDING_API = os.getenv("COMPANY_EMBED_URL", "")
@@ -177,8 +178,14 @@ async def rag_stream(req: RAGQueryRequest):
         logger.error(f"检索失败: {e}")
         contexts = []
 
+    settings = text_settings()
+    if not settings["available"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"提供商 {settings['provider']} 未完整配置，请在 .env 中补齐 URL/KEY 后重试",
+        )
     model = resolve_model()
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {settings['key']}"}
     messages = [
         {"role": "system", "content": _system_prompt(contexts)},
         {"role": "user", "content": req.query},
@@ -202,7 +209,7 @@ async def rag_stream(req: RAGQueryRequest):
             async with httpx.AsyncClient(timeout=TIMEOUT) as client:
                 async with client.stream(
                     "POST",
-                    f"{TEXT_BASE}/v1/chat/completions",
+                    f"{settings['base']}/v1/chat/completions",
                     json=payload,
                     headers=headers,
                 ) as resp:
@@ -241,8 +248,14 @@ async def rag_answer(req: RAGQueryRequest):
     except Exception:
         contexts = []
 
+    settings = text_settings()
+    if not settings["available"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"提供商 {settings['provider']} 未完整配置，请在 .env 中补齐 URL/KEY 后重试",
+        )
     model = resolve_model()
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {settings['key']}"}
     messages = [
         {"role": "system", "content": _system_prompt(contexts)},
         {"role": "user", "content": req.query},
@@ -260,7 +273,7 @@ async def rag_answer(req: RAGQueryRequest):
 
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.post(f"{TEXT_BASE}/v1/chat/completions", json=payload, headers=headers)
+            resp = await client.post(f"{settings['base']}/v1/chat/completions", json=payload, headers=headers)
         resp.raise_for_status()
         data = resp.json()
         content = data["choices"][0]["message"]["content"]
