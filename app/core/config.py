@@ -88,7 +88,7 @@ class ConfigFactory:
         if os.getenv("HOST"):
             self._config.setdefault("server", {})["host"] = os.getenv("HOST")
         if os.getenv("PORT"):
-            self._config.setdefault("server", {})["port"] = int(os.getenv("PORT", "8089"))
+            self._config.setdefault("server", {})["port"] = int(os.getenv("PORT", "8090"))
 
         # 数据库配置
         if os.getenv("DATABASE_URL"):
