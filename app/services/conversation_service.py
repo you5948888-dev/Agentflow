@@ -15,6 +15,7 @@ from typing import List, Optional
 from ..core import ErrorCode, ExceptionFactory, get_logger
 from ..core.database import DatabaseFactory
 from ..models import Conversation, Message
+from ..utils.helpers import utc_now
 
 logger = get_logger(__name__)
 
@@ -212,7 +213,7 @@ class ConversationService:
                 session.add(message)
 
                 # 更新对话的更新时间
-                conversation.updated_at = datetime.utcnow()
+                conversation.updated_at = utc_now()
 
                 # 如果是用户的第一条消息，自动更新对话标题
                 if role == "user":

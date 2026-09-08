@@ -11,8 +11,17 @@ import hashlib
 import json
 import re
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Union
+
+
+def utc_now() -> datetime:
+    """返回当前 UTC 时间（naive，与既有 SQLite DateTime 存储兼容）。
+
+    `datetime.utcnow()` 已在 Python 3.12 弃用；统一使用该函数替代，
+    避免 aware/naive 混用导致的比较异常。
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def generate_id(prefix: str = "") -> str:

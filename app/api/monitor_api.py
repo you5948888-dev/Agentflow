@@ -1,7 +1,6 @@
 """健康检查和监控API。"""
 
 import time
-from datetime import datetime
 from typing import Any, Dict
 
 import psutil
@@ -10,6 +9,7 @@ from fastapi import APIRouter
 from ..core import get_config, get_logger
 from ..core.cache import CacheFactory
 from ..core.database import DatabaseFactory
+from ..utils.helpers import utc_now
 
 logger = get_logger(__name__)
 
@@ -51,7 +51,7 @@ async def health_check():
 
         return {
             "status": "healthy" if is_healthy else "unhealthy",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "uptime": int(time.time() - START_TIME),
             "checks": {
                 "database": db_status,
@@ -87,7 +87,7 @@ async def metrics():
             pass
 
         return {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "uptime": int(time.time() - START_TIME),
             "system": {
                 "cpu_percent": cpu_percent,

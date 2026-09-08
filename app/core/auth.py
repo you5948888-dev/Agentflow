@@ -6,7 +6,7 @@
 - 用户验证
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, Optional
 
 import bcrypt
@@ -16,6 +16,7 @@ from jose import JWTError, jwt
 
 from ..core.database import DatabaseFactory
 from ..models import User
+from ..utils.helpers import utc_now
 from .config import get_config
 from .logger import get_logger
 
@@ -104,9 +105,9 @@ class AuthService:
         to_encode = data.copy()
 
         if expires_delta:
-            expire = datetime.utcnow() + expires_delta
+            expire = utc_now() + expires_delta
         else:
-            expire = datetime.utcnow() + timedelta(minutes=AuthService.get_expire_minutes())
+            expire = utc_now() + timedelta(minutes=AuthService.get_expire_minutes())
 
         to_encode.update({"exp": expire})
 
