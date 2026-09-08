@@ -1,17 +1,18 @@
-﻿"""提示词模板系统 (借鉴CrewAI + AutoGen)"""
+"""提示词模板系统 (借鉴CrewAI + AutoGen)"""
 
-from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
 class PromptTemplate:
     """提示词模板"""
+
     name: str
     template: str
     description: str = ""
     variables: List[str] = field(default_factory=list)
-    
+
     def render(self, **kwargs) -> str:
         result = self.template
         for key, value in kwargs.items():
@@ -78,11 +79,9 @@ ROLE_PROMPTS = {
 1. 确保信息来源可靠
 2. 多角度分析问题
 3. 用数据支持结论""",
-        
         "task_prefix": "作为研究员，请执行以下研究任务：\n",
         "task_suffix": "\n请提供详细的研究报告。",
     },
-    
     "writer": {
         "system": """你是一位专业写手。
 
@@ -99,11 +98,9 @@ ROLE_PROMPTS = {
 1. 逻辑清晰，结构分明
 2. 语言简洁，表达准确
 3. 适应目标读者""",
-        
         "task_prefix": "作为写手，请执行以下写作任务：\n",
         "task_suffix": "\n请提供高质量的写作内容。",
     },
-    
     "reviewer": {
         "system": """你是一位严格的审核员。
 
@@ -120,11 +117,9 @@ ROLE_PROMPTS = {
 1. 严格把关质量
 2. 提供建设性反馈
 3. 关注细节""",
-        
         "task_prefix": "作为审核员，请审核以下内容：\n",
         "task_suffix": "\n请提供审核意见和改进建议。",
     },
-    
     "coder": {
         "system": """你是一位资深程序员。
 
@@ -141,11 +136,9 @@ ROLE_PROMPTS = {
 1. 代码清晰可读
 2. 遵循最佳实践
 3. 考虑边界情况""",
-        
         "task_prefix": "作为程序员，请执行以下编程任务：\n",
         "task_suffix": "\n请提供完整的代码实现。",
     },
-    
     "analyst": {
         "system": """你是一位数据分析师。
 
@@ -162,7 +155,6 @@ ROLE_PROMPTS = {
 1. 数据驱动决策
 2. 多角度分析
 3. 清晰呈现结果""",
-        
         "task_prefix": "作为分析师，请执行以下分析任务：\n",
         "task_suffix": "\n请提供详细的分析报告。",
     },
@@ -212,12 +204,12 @@ TASK_DECOMPOSITION_TEMPLATE = PromptTemplate(
 
 class PromptManager:
     """提示词管理器"""
-    
+
     def __init__(self):
         self.templates: Dict[str, PromptTemplate] = {}
         self.role_prompts: Dict[str, Dict[str, str]] = ROLE_PROMPTS.copy()
         self._register_default_templates()
-    
+
     def _register_default_templates(self):
         templates = [
             AGENT_SYSTEM_TEMPLATE,
@@ -227,40 +219,40 @@ class PromptManager:
         ]
         for template in templates:
             self.templates[template.name] = template
-    
+
     def get_template(self, name: str) -> Optional[PromptTemplate]:
         return self.templates.get(name)
-    
+
     def register_template(self, template: PromptTemplate):
         self.templates[template.name] = template
-    
+
     def get_role_prompt(self, role: str) -> Optional[Dict[str, str]]:
         return self.role_prompts.get(role)
-    
+
     def register_role_prompt(self, role: str, prompt: Dict[str, str]):
         self.role_prompts[role] = prompt
-    
+
     def render_template(self, name: str, **kwargs) -> str:
         template = self.get_template(name)
         if template:
             return template.render(**kwargs)
         return ""
-    
+
     def build_agent_prompt(self, role: str, task: str, context: str = "", **kwargs) -> str:
         role_prompt = self.get_role_prompt(role)
-        
+
         if role_prompt:
             system = role_prompt.get("system", "")
             task_prefix = role_prompt.get("task_prefix", "")
             task_suffix = role_prompt.get("task_suffix", "")
-            
+
             prompt = f"{system}\n\n{task_prefix}{task}{task_suffix}"
-            
+
             if context:
                 prompt += f"\n\n## 上下文\n{context}"
-            
+
             return prompt
-        
+
         return self.render_template(
             "agent_task",
             task_description=task,
@@ -268,10 +260,10 @@ class PromptManager:
             context=context,
             tools=kwargs.get("tools", ""),
         )
-    
+
     def list_templates(self) -> List[str]:
         return list(self.templates.keys())
-    
+
     def list_roles(self) -> List[str]:
         return list(self.role_prompts.keys())
 

@@ -1,26 +1,27 @@
-﻿"""企业级API接口。
+"""企业级API接口。
 
 提供企业级管理功能。
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from fastapi import APIRouter, HTTPException, Query, Depends
-
+from ..core import get_logger
 from ..enterprise import (
-    db_manager,
-    redis_manager,
-    message_queue,
-    rbac_manager,
-    audit_logger,
-    circuit_manager,
-    rate_limiter,
     AuditAction,
     AuditLevel,
     Permission,
+    audit_logger,
+    circuit_manager,
+    db_manager,
+    message_queue,
+    rate_limiter,
+    rbac_manager,
+    redis_manager,
+    usage_ledger,
 )
-from ..core import get_logger
 
 logger = get_logger(__name__)
 
@@ -28,6 +29,7 @@ router = APIRouter(prefix="/api/enterprise", tags=["企业管理"])
 
 
 # ========== 健康检查 ==========
+
 
 @router.get("/health", summary="系统健康检查")
 async def health_check():
@@ -57,8 +59,10 @@ async def get_metrics():
 
 # ========== RBAC管理 ==========
 
+
 class AssignRoleRequest(BaseModel):
     """分配角色请求。"""
+
     user_id: str = Field(..., description="用户ID")
     role_name: str = Field(..., description="角色名称")
 
@@ -76,17 +80,17 @@ async def get_roles():
 async def assign_role(request: AssignRoleRequest):
     """分配角色给用户。"""
     success = rbac_manager.assign_role(request.user_id, request.role_name)
-    
+
     if not success:
         raise HTTPException(status_code=400, detail="角色不存在")
-    
+
     # 记录审计日志
     audit_logger.log(
         action=AuditAction.USER_UPDATE,
         user_id=request.user_id,
         details={"role": request.role_name},
     )
-    
+
     return {"status": "success"}
 
 
@@ -95,7 +99,7 @@ async def get_user_permissions(user_id: str):
     """获取用户权限。"""
     roles = rbac_manager.get_user_roles(user_id)
     permissions = rbac_manager.get_user_permissions(user_id)
-    
+
     return {
         "status": "success",
         "data": {
@@ -108,6 +112,7 @@ async def get_user_permissions(user_id: str):
 
 # ========== 审计日志 ==========
 
+
 @router.get("/audit/logs", summary="获取审计日志")
 async def get_audit_logs(
     action: Optional[str] = Query(None, description="动作过滤"),
@@ -119,7 +124,7 @@ async def get_audit_logs(
     """获取审计日志。"""
     action_enum = AuditAction(action) if action else None
     level_enum = AuditLevel(level) if level else None
-    
+
     logs = audit_logger.get_logs(
         action=action_enum,
         user_id=user_id,
@@ -127,7 +132,7 @@ async def get_audit_logs(
         limit=limit,
         offset=offset,
     )
-    
+
     return {
         "status": "success",
         "data": logs,
@@ -154,6 +159,7 @@ async def get_user_activity(user_id: str, limit: int = Query(50)):
 
 # ========== 熔断器管理 ==========
 
+
 @router.get("/circuit-breakers", summary="获取熔断器状态")
 async def get_circuit_breakers():
     """获取所有熔断器状态。"""
@@ -169,12 +175,13 @@ async def reset_circuit_breaker(name: str):
     breaker = circuit_manager.breakers.get(name)
     if not breaker:
         raise HTTPException(status_code=404, detail="熔断器不存在")
-    
+
     breaker.reset()
     return {"status": "success"}
 
 
 # ========== 限流器管理 ==========
+
 
 @router.get("/rate-limiters/stats", summary="获取限流器统计")
 async def get_rate_limiter_stats():
@@ -182,4 +189,34 @@ async def get_rate_limiter_stats():
     return {
         "status": "success",
         "data": rate_limiter.get_stats(),
+    }
+
+
+# ========== API 计费（2.2.2） ==========
+
+
+@router.get("/billing/stats", summary="获取调用统计")
+async def get_billing_stats():
+    """统计全部 API 调用次数与错误数。"""
+    return {
+        "status": "success",
+        "data": usage_ledger.get_stats(),
+    }
+
+
+@router.get("/billing/usage", summary="获取用量明细")
+async def get_billing_usage(limit: int = Query(100, ge=1, le=1000)):
+    """最近 API 调用明细。"""
+    return {
+        "status": "success",
+        "data": usage_ledger.get_usage(limit),
+    }
+
+
+@router.get("/billing/invoice", summary="生成账单")
+async def generate_invoice():
+    """按调用量生成计费账单。"""
+    return {
+        "status": "success",
+        "data": usage_ledger.generate_invoice(),
     }

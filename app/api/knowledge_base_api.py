@@ -1,12 +1,12 @@
-﻿"""知识库管理API路由。"""
+"""知识库管理API路由。"""
 
-from typing import Optional, List
-from pydantic import BaseModel, Field
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from ..services.knowledge_base_service import KnowledgeBaseService
 from ..core import get_logger
+from ..services.knowledge_base_service import KnowledgeBaseService
 
 logger = get_logger(__name__)
 

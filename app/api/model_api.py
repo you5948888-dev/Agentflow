@@ -1,10 +1,11 @@
-﻿"""模型选择API"""
+"""模型选择API"""
 
+import os
+from typing import Any, Dict, List, Optional
+
+from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
-import os
-from dotenv import load_dotenv
 
 load_dotenv()
 
@@ -13,6 +14,7 @@ router = APIRouter(prefix="/api/models", tags=["模型管理"])
 
 class ModelProvider(BaseModel):
     """模型提供商"""
+
     id: str
     name: str
     description: str
@@ -21,11 +23,13 @@ class ModelProvider(BaseModel):
 
 class SwitchRequest(BaseModel):
     """切换请求"""
+
     provider: str
 
 
 class ModelInfo(BaseModel):
     """模型信息"""
+
     current_provider: str
     providers: List[ModelProvider]
 
@@ -103,11 +107,11 @@ def get_provider_config(provider: str) -> Dict[str, Any]:
 def check_provider_available(provider: str) -> bool:
     """检查提供商是否可用"""
     config = get_provider_config(provider)
-    
+
     # 公司内网检查URL
     if provider == "company_internal":
         return bool(config.get("text_url"))
-    
+
     # 其他提供商检查API Key
     return bool(config.get("text_key"))
 
@@ -116,16 +120,18 @@ def check_provider_available(provider: str) -> bool:
 async def get_current_model():
     """获取当前模型配置"""
     current = get_current_provider()
-    
+
     providers = []
     for pid, pinfo in PROVIDERS.items():
-        providers.append(ModelProvider(
-            id=pid,
-            name=pinfo["name"],
-            description=pinfo["description"],
-            available=check_provider_available(pid),
-        ))
-    
+        providers.append(
+            ModelProvider(
+                id=pid,
+                name=pinfo["name"],
+                description=pinfo["description"],
+                available=check_provider_available(pid),
+            )
+        )
+
     return ModelInfo(
         current_provider=current,
         providers=providers,
@@ -136,20 +142,20 @@ async def get_current_model():
 async def switch_model(request: SwitchRequest):
     """切换模型提供商"""
     provider = request.provider
-    
+
     if provider not in PROVIDERS:
         raise HTTPException(status_code=400, detail=f"未知的提供商: {provider}")
-    
+
     # 检查是否可用
     if not check_provider_available(provider):
         raise HTTPException(status_code=400, detail=f"提供商 {provider} 未配置，请在 .env 文件中配置")
-    
+
     # 更新环境变量
     os.environ["AI_PROVIDER"] = provider
-    
+
     # 获取配置
     config = get_provider_config(provider)
-    
+
     return {
         "success": True,
         "provider": provider,
@@ -166,7 +172,7 @@ async def list_models():
     """列出所有可用模型"""
     current = get_current_provider()
     config = get_provider_config(current)
-    
+
     return {
         "current_provider": current,
         "provider_name": PROVIDERS.get(current, {}).get("name", current),

@@ -1,12 +1,12 @@
-﻿"""对话API路由。"""
+"""对话API路由。"""
 
-from typing import Optional, List
-from pydantic import BaseModel, Field
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from ..services.conversation_service import ConversationService
 from ..core import get_logger
+from ..services.conversation_service import ConversationService
 
 logger = get_logger(__name__)
 
@@ -15,17 +15,20 @@ router = APIRouter(prefix="/api/conversations", tags=["对话管理"])
 
 class CreateConversationRequest(BaseModel):
     """创建对话请求。"""
+
     title: str = Field(default="新对话", max_length=200)
     user_id: Optional[int] = None
 
 
 class UpdateTitleRequest(BaseModel):
     """更新标题请求。"""
+
     title: str = Field(..., max_length=200)
 
 
 class AddMessageRequest(BaseModel):
     """添加消息请求。"""
+
     role: str = Field(..., pattern="^(user|assistant|system)$")
     content: str = Field(..., min_length=1)
     metadata: Optional[dict] = None

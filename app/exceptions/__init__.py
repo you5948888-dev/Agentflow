@@ -1,17 +1,17 @@
-﻿"""异常处理系统"""
+"""异常处理系统"""
 
 from typing import Any, Dict, Optional
 
 
 class AgentFlowException(Exception):
     """AgentFlow基础异常"""
-    
+
     def __init__(self, message: str, code: str = "UNKNOWN", details: Dict[str, Any] = None):
         self.message = message
         self.code = code
         self.details = details or {}
         super().__init__(self.message)
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "error": self.code,
@@ -24,13 +24,16 @@ class AgentFlowException(Exception):
 # Agent相关异常
 # ============================================================
 
+
 class AgentException(AgentFlowException):
     """Agent异常基类"""
+
     pass
 
 
 class AgentNotFoundError(AgentException):
     """Agent未找到"""
+
     def __init__(self, agent_id: str):
         super().__init__(
             message=f"Agent未找到: {agent_id}",
@@ -41,6 +44,7 @@ class AgentNotFoundError(AgentException):
 
 class AgentExecutionError(AgentException):
     """Agent执行错误"""
+
     def __init__(self, agent_id: str, error: str):
         super().__init__(
             message=f"Agent执行失败: {agent_id} - {error}",
@@ -51,6 +55,7 @@ class AgentExecutionError(AgentException):
 
 class AgentTimeoutError(AgentException):
     """Agent超时"""
+
     def __init__(self, agent_id: str, timeout: int):
         super().__init__(
             message=f"Agent执行超时: {agent_id} ({timeout}秒)",
@@ -63,13 +68,16 @@ class AgentTimeoutError(AgentException):
 # 任务相关异常
 # ============================================================
 
+
 class TaskException(AgentFlowException):
     """任务异常基类"""
+
     pass
 
 
 class TaskNotFoundError(TaskException):
     """任务未找到"""
+
     def __init__(self, task_id: str):
         super().__init__(
             message=f"任务未找到: {task_id}",
@@ -80,6 +88,7 @@ class TaskNotFoundError(TaskException):
 
 class TaskDependencyError(TaskException):
     """任务依赖错误"""
+
     def __init__(self, task_id: str, dependency: str):
         super().__init__(
             message=f"任务依赖错误: {task_id} 依赖 {dependency}",
@@ -90,6 +99,7 @@ class TaskDependencyError(TaskException):
 
 class TaskExecutionError(TaskException):
     """任务执行错误"""
+
     def __init__(self, task_id: str, error: str):
         super().__init__(
             message=f"任务执行失败: {task_id} - {error}",
@@ -102,13 +112,16 @@ class TaskExecutionError(TaskException):
 # 工具/Skill相关异常
 # ============================================================
 
+
 class SkillException(AgentFlowException):
     """Skill异常基类"""
+
     pass
 
 
 class SkillNotFoundError(SkillException):
     """Skill未找到"""
+
     def __init__(self, skill_name: str):
         super().__init__(
             message=f"Skill未找到: {skill_name}",
@@ -119,6 +132,7 @@ class SkillNotFoundError(SkillException):
 
 class SkillExecutionError(SkillException):
     """Skill执行错误"""
+
     def __init__(self, skill_name: str, error: str):
         super().__init__(
             message=f"Skill执行失败: {skill_name} - {error}",
@@ -129,6 +143,7 @@ class SkillExecutionError(SkillException):
 
 class SkillParameterError(SkillException):
     """Skill参数错误"""
+
     def __init__(self, skill_name: str, param: str, error: str):
         super().__init__(
             message=f"Skill参数错误: {skill_name}.{param} - {error}",
@@ -141,13 +156,16 @@ class SkillParameterError(SkillException):
 # 工作流相关异常
 # ============================================================
 
+
 class WorkflowException(AgentFlowException):
     """工作流异常基类"""
+
     pass
 
 
 class WorkflowNotFoundError(WorkflowException):
     """工作流未找到"""
+
     def __init__(self, workflow_id: str):
         super().__init__(
             message=f"工作流未找到: {workflow_id}",
@@ -158,6 +176,7 @@ class WorkflowNotFoundError(WorkflowException):
 
 class WorkflowExecutionError(WorkflowException):
     """工作流执行错误"""
+
     def __init__(self, workflow_id: str, error: str):
         super().__init__(
             message=f"工作流执行失败: {workflow_id} - {error}",
@@ -168,6 +187,7 @@ class WorkflowExecutionError(WorkflowException):
 
 class WorkflowCycleError(WorkflowException):
     """工作流循环错误"""
+
     def __init__(self, workflow_id: str):
         super().__init__(
             message=f"工作流存在循环依赖: {workflow_id}",
@@ -180,13 +200,16 @@ class WorkflowCycleError(WorkflowException):
 # 模型相关异常
 # ============================================================
 
+
 class ModelException(AgentFlowException):
     """模型异常基类"""
+
     pass
 
 
 class ModelNotFoundError(ModelException):
     """模型未找到"""
+
     def __init__(self, model_name: str):
         super().__init__(
             message=f"模型未找到: {model_name}",
@@ -197,6 +220,7 @@ class ModelNotFoundError(ModelException):
 
 class ModelAPIError(ModelException):
     """模型API错误"""
+
     def __init__(self, provider: str, error: str):
         super().__init__(
             message=f"模型API错误: {provider} - {error}",
@@ -207,6 +231,7 @@ class ModelAPIError(ModelException):
 
 class ModelRateLimitError(ModelException):
     """模型速率限制"""
+
     def __init__(self, provider: str, retry_after: int = None):
         super().__init__(
             message=f"模型速率限制: {provider}",
@@ -219,13 +244,16 @@ class ModelRateLimitError(ModelException):
 # 配置相关异常
 # ============================================================
 
+
 class ConfigException(AgentFlowException):
     """配置异常基类"""
+
     pass
 
 
 class ConfigNotFoundError(ConfigException):
     """配置未找到"""
+
     def __init__(self, config_path: str):
         super().__init__(
             message=f"配置文件未找到: {config_path}",
@@ -236,6 +264,7 @@ class ConfigNotFoundError(ConfigException):
 
 class ConfigParseError(ConfigException):
     """配置解析错误"""
+
     def __init__(self, config_path: str, error: str):
         super().__init__(
             message=f"配置解析失败: {config_path} - {error}",
@@ -248,25 +277,30 @@ class ConfigParseError(ConfigException):
 # 认证相关异常
 # ============================================================
 
+
 class AuthException(AgentFlowException):
     """认证异常基类"""
+
     pass
 
 
 class AuthenticationError(AuthException):
     """认证失败"""
+
     def __init__(self, message: str = "认证失败"):
         super().__init__(message=message, code="AUTHENTICATION_ERROR")
 
 
 class AuthorizationError(AuthException):
     """授权失败"""
+
     def __init__(self, message: str = "无权限访问"):
         super().__init__(message=message, code="AUTHORIZATION_ERROR")
 
 
 class APIKeyError(AuthException):
     """API密钥错误"""
+
     def __init__(self, provider: str):
         super().__init__(
             message=f"API密钥无效或未配置: {provider}",

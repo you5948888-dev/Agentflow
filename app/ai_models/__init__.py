@@ -1,12 +1,12 @@
-﻿"""AI模型管理模块"""
+"""AI模型管理模块"""
 
 from .model_manager import ModelManager, get_model_manager
 from .providers import (
     CompanyInternalProvider,
-    PublicProvider,
     OpenAIProvider,
+    PublicProvider,
 )
-from .types import ModelType, ModelConfig
+from .types import ModelConfig, ModelType
 
 __all__ = [
     "ModelManager",

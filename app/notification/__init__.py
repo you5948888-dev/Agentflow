@@ -1,4 +1,4 @@
-﻿"""通知模块。
+"""通知模块。
 
 提供通知功能：
 - 邮件通知
@@ -7,9 +7,9 @@
 """
 
 import json
-from typing import Dict, Any, Optional, List
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
 
 from ..core import get_logger
 
@@ -19,11 +19,12 @@ logger = get_logger(__name__)
 @dataclass
 class Notification:
     """通知。"""
+
     title: str
     content: str
     level: str = "info"  # info, warning, error
     metadata: Dict[str, Any] = None
-    
+
     def __post_init__(self):
         if self.metadata is None:
             self.metadata = {}
@@ -31,7 +32,7 @@ class Notification:
 
 class BaseNotifier(ABC):
     """通知器基类。"""
-    
+
     @abstractmethod
     def send(self, notification: Notification) -> bool:
         """发送通知。"""
@@ -40,14 +41,15 @@ class BaseNotifier(ABC):
 
 class WebhookNotifier(BaseNotifier):
     """Webhook通知器。"""
-    
+
     def __init__(self, webhook_url: str):
         self.webhook_url = webhook_url
         self.logger = get_logger("notifier.webhook")
-    
+
     def send(self, notification: Notification) -> bool:
         try:
             import httpx
+
             payload = {
                 "title": notification.title,
                 "content": notification.content,
@@ -62,14 +64,15 @@ class WebhookNotifier(BaseNotifier):
 
 class DingTalkNotifier(BaseNotifier):
     """钉钉通知器。"""
-    
+
     def __init__(self, webhook_url: str):
         self.webhook_url = webhook_url
         self.logger = get_logger("notifier.dingtalk")
-    
+
     def send(self, notification: Notification) -> bool:
         try:
             import httpx
+
             payload = {
                 "msgtype": "markdown",
                 "markdown": {
@@ -86,20 +89,20 @@ class DingTalkNotifier(BaseNotifier):
 
 class NotificationManager:
     """通知管理器。"""
-    
+
     def __init__(self):
         self.notifiers: Dict[str, BaseNotifier] = {}
         self.logger = get_logger("notification_manager")
-    
+
     def add_notifier(self, name: str, notifier: BaseNotifier) -> None:
         self.notifiers[name] = notifier
-    
+
     def send(self, name: str, notification: Notification) -> bool:
         notifier = self.notifiers.get(name)
         if notifier:
             return notifier.send(notification)
         return False
-    
+
     def send_all(self, notification: Notification) -> Dict[str, bool]:
         results = {}
         for name, notifier in self.notifiers.items():

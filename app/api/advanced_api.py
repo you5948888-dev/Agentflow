@@ -1,17 +1,17 @@
-﻿"""智能体高级功能API。
+"""智能体高级功能API。
 
 提供记忆、反思、人工干预的API接口。
 """
 
-from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
+from ..core import get_logger
+from ..human_in_loop import get_human_in_loop
 from ..memory import get_memory_manager
 from ..reflection import reflect_answer
-from ..human_in_loop import get_human_in_loop
-from ..core import get_logger
 
 logger = get_logger(__name__)
 
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/advanced", tags=["高级功能"])
 
 
 # ========== 记忆 API ==========
+
 
 @router.get("/memory/context", summary="获取对话上下文")
 async def get_memory_context(
@@ -36,7 +37,7 @@ async def get_memory_context(
             "data": {
                 "context": context,
                 "recent_messages": recent,
-            }
+            },
         }
     except Exception as e:
         logger.error(f"获取上下文失败: {e}")
@@ -78,8 +79,10 @@ async def search_memory(
 
 # ========== 反思 API ==========
 
+
 class ReflectRequest(BaseModel):
     """反思请求。"""
+
     query: str = Field(..., description="用户问题")
     answer: str = Field(..., description="生成的答案")
     context: str = Field("", description="检索上下文")
@@ -102,8 +105,10 @@ async def evaluate_answer(request: ReflectRequest):
 
 # ========== 人工干预 API ==========
 
+
 class ReviewActionRequest(BaseModel):
     """审核操作请求。"""
+
     reviewer: str = Field(..., description="审核人")
     comment: str = Field("", description="审核意见")
     modified_answer: Optional[str] = Field(None, description="修改后的答案")
@@ -115,10 +120,7 @@ async def get_pending_reviews(limit: int = Query(10)):
     try:
         hitl = get_human_in_loop()
         reviews = hitl.get_pending_reviews(limit)
-        return {
-            "status": "success",
-            "data": [r.to_dict() for r in reviews]
-        }
+        return {"status": "success", "data": [r.to_dict() for r in reviews]}
     except Exception as e:
         logger.error(f"获取待审核列表失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -162,7 +164,7 @@ async def modify_review(request_id: str, request: ReviewActionRequest):
     try:
         if not request.modified_answer:
             raise HTTPException(status_code=400, detail="需要提供修改后的答案")
-        
+
         hitl = get_human_in_loop()
         success = hitl.modify(
             request_id,

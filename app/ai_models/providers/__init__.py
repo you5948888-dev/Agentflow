@@ -1,9 +1,9 @@
-﻿"""AI模型提供商"""
+"""AI模型提供商"""
 
 from .base import BaseProvider
 from .company_internal import CompanyInternalProvider
-from .public import PublicProvider
 from .openai import OpenAIProvider
+from .public import PublicProvider
 
 __all__ = [
     "BaseProvider",

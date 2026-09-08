@@ -1,12 +1,13 @@
-﻿"""可视化工作流组件 (借鉴Langflow/Flowise)"""
+"""可视化工作流组件 (借鉴Langflow/Flowise)"""
 
-from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any, Dict, List, Optional
 
 
 class NodeType(Enum):
     """节点类型"""
+
     START = "start"
     END = "end"
     AGENT = "agent"
@@ -23,6 +24,7 @@ class NodeType(Enum):
 @dataclass
 class NodePort:
     """节点端口"""
+
     name: str
     type: str  # input / output
     data_type: str = "any"  # string, number, boolean, any
@@ -31,6 +33,7 @@ class NodePort:
 @dataclass
 class NodeDefinition:
     """节点定义"""
+
     type: NodeType
     name: str
     description: str
@@ -44,6 +47,7 @@ class NodeDefinition:
 @dataclass
 class NodeInstance:
     """节点实例"""
+
     id: str
     type: NodeType
     position: Dict[str, float] = field(default_factory=lambda: {"x": 0, "y": 0})
@@ -53,6 +57,7 @@ class NodeInstance:
 @dataclass
 class Edge:
     """连接边"""
+
     id: str
     source_node: str
     source_port: str
@@ -62,20 +67,20 @@ class Edge:
 
 class WorkflowCanvas:
     """工作流画布 (借鉴Langflow/Flowise)
-    
+
     功能：
     1. 节点管理
     2. 边管理
     3. 布局计算
     4. 序列化/反序列化
     """
-    
+
     def __init__(self):
         self.nodes: Dict[str, NodeInstance] = {}
         self.edges: Dict[str, Edge] = {}
         self.node_definitions: Dict[str, NodeDefinition] = {}
         self._register_default_nodes()
-    
+
     def _register_default_nodes(self):
         """注册默认节点"""
         default_nodes = [
@@ -152,11 +157,13 @@ class WorkflowCanvas:
                 icon="search",
             ),
         ]
-        
+
         for node_def in default_nodes:
             self.node_definitions[node_def.type.value] = node_def
-    
-    def add_node(self, node_id: str, node_type: NodeType, position: Dict[str, float] = None, config: Dict[str, Any] = None) -> NodeInstance:
+
+    def add_node(
+        self, node_id: str, node_type: NodeType, position: Dict[str, float] = None, config: Dict[str, Any] = None
+    ) -> NodeInstance:
         """添加节点"""
         node = NodeInstance(
             id=node_id,
@@ -166,20 +173,17 @@ class WorkflowCanvas:
         )
         self.nodes[node_id] = node
         return node
-    
+
     def remove_node(self, node_id: str):
         """删除节点"""
         if node_id in self.nodes:
             del self.nodes[node_id]
-        
+
         # 删除相关边
-        edge_ids = [
-            e.id for e in self.edges.values()
-            if e.source_node == node_id or e.target_node == node_id
-        ]
+        edge_ids = [e.id for e in self.edges.values() if e.source_node == node_id or e.target_node == node_id]
         for edge_id in edge_ids:
             del self.edges[edge_id]
-    
+
     def add_edge(self, edge_id: str, source_node: str, source_port: str, target_node: str, target_port: str) -> Edge:
         """添加边"""
         edge = Edge(
@@ -191,28 +195,28 @@ class WorkflowCanvas:
         )
         self.edges[edge_id] = edge
         return edge
-    
+
     def remove_edge(self, edge_id: str):
         """删除边"""
         if edge_id in self.edges:
             del self.edges[edge_id]
-    
+
     def get_node_definition(self, node_type: NodeType) -> Optional[NodeDefinition]:
         """获取节点定义"""
         return self.node_definitions.get(node_type.value)
-    
+
     def list_node_definitions(self) -> List[NodeDefinition]:
         """列出所有节点定义"""
         return list(self.node_definitions.values())
-    
+
     def get_node_inputs(self, node_id: str) -> List[Edge]:
         """获取节点的输入边"""
         return [e for e in self.edges.values() if e.target_node == node_id]
-    
+
     def get_node_outputs(self, node_id: str) -> List[Edge]:
         """获取节点的输出边"""
         return [e for e in self.edges.values() if e.source_node == node_id]
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """序列化为字典"""
         return {
@@ -236,12 +240,12 @@ class WorkflowCanvas:
                 for e in self.edges.values()
             ],
         }
-    
+
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'WorkflowCanvas':
+    def from_dict(cls, data: Dict[str, Any]) -> "WorkflowCanvas":
         """从字典反序列化"""
         canvas = cls()
-        
+
         for node_data in data.get("nodes", []):
             canvas.add_node(
                 node_id=node_data["id"],
@@ -249,7 +253,7 @@ class WorkflowCanvas:
                 position=node_data.get("position"),
                 config=node_data.get("config"),
             )
-        
+
         for edge_data in data.get("edges", []):
             canvas.add_edge(
                 edge_id=edge_data["id"],
@@ -258,7 +262,7 @@ class WorkflowCanvas:
                 target_node=edge_data["target"],
                 target_port=edge_data["targetPort"],
             )
-        
+
         return canvas
 
 

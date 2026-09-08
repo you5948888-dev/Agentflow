@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentFlow · 智能体工作流平台</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+:root{
+  --bg:#0f1117; --bg2:#151924; --card:#1a2030; --card2:#20283c; --border:#2a3350;
+  --text:#e7eaf3; --muted:#8b94ad; --primary:#5b8cff; --primary2:#8b5cf6;
+  --ok:#2fbf8f; --warn:#e6a23c; --err:#ef5f6b; --accent:#27d2bf;
+  --radius:12px; --shadow:0 8px 24px rgba(0,0,0,.35);
+  --grad:linear-gradient(120deg,var(--primary),var(--primary2));
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow:hidden}
+code,pre,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+/* ===== 布局骨架 ===== */
+.app{display:flex;height:100vh}
+/* 侧边栏 */
+.side{width:236px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.brand{padding:18px 18px 14px;border-bottom:1px solid var(--border)}
+.brand .logo{font-size:18px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .tag{font-size:11px;color:var(--muted);margin-top:2px}
+.nav{flex:1;overflow-y:auto;padding:10px 10px 20px}
+.nav-group{margin-top:14px}
+.nav-group>.gt{font-size:11px;color:var(--muted);letter-spacing:1px;padding:0 10px 6px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13.5px;border:1px solid transparent;transition:.15s;margin-bottom:2px}
+.nav-item .ico{width:18px;text-align:center;flex-shrink:0}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:linear-gradient(120deg,rgba(91,140,255,.16),rgba(139,92,246,.16));color:var(--text);border-color:var(--border)}
+.nav-item.active .ico{filter:none}
+.side-foot{padding:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.side-foot .pill{margin-top:6px}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:56px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.topbar .title{font-size:16px;font-weight:700}
+.topbar .crumb{color:var(--muted);font-size:12.5px}
+.spacer{flex:1}
+.content{flex:1;overflow-y:auto;padding:22px;scroll-behavior:smooth}
+.page{display:none;animation:fade .22s}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+
+/* ===== 通用组件 ===== */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h3{font-size:14.5px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.row>.card{flex:1;min-width:280px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat .k{color:var(--muted);font-size:12px}
+.stat .v{font-size:24px;font-weight:700;margin-top:5px;font-family:ui-monospace,monospace}
+.stat .v.good{color:var(--ok)}.stat .v.warn{color:var(--warn)}.stat .v.bad{color:var(--err)}
+.bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--grad)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.good{background:rgba(47,191,143,.14);color:var(--ok)}
+.pill.warn{background:rgba(230,162,60,.14);color:var(--warn)}
+.pill.bad{background:rgba(239,95,107,.14);color:var(--err)}
+.pill.info{background:rgba(91,140,255,.14);color:var(--primary)}
+.pill.dim{background:var(--card2);color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+
+button{font-family:inherit;cursor:pointer;border:none;border-radius:9px;font-size:13px;transition:.15s}
+.btn{background:var(--grad);color:#fff;padding:9px 18px;font-weight:600}
+.btn:hover{opacity:.9;transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.sm{padding:6px 12px;font-size:12px}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn.danger{background:rgba(239,95,107,.14);color:var(--err);border:1px solid rgba(239,95,107,.3)}
+.btn.danger:hover{background:rgba(239,95,107,.25)}
+
+input,select,textarea{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 12px;font-size:13.5px;font-family:inherit;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
+textarea{resize:vertical}
+label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px 2px}
+.field{margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+table.tb th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.tb td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.tb tr:hover td{background:var(--card2)}
+.tbwrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px;overflow:auto;font-size:12px;color:var(--text);max-height:420px}
+.empty{color:var(--muted);font-size:13px;padding:20px;text-align:center}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--bg2)}
+.item .nm{font-weight:600;font-size:13.5px}
+.item .ds{color:var(--muted);font-size:12px;margin-top:3px}
+.item .acts{display:flex;gap:8px;flex-shrink:0}
+
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(5,8,15,.66);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(2px)}
+.modal-mask.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal .mhead{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal .mhead .mt{font-size:15px;font-weight:700}
+.modal .mbody{padding:20px;overflow-y:auto}
+.modal .mfoot{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.x{background:none;color:var(--muted);font-size:20px;line-height:1;padding:2px 8px}
+.x:hover{color:var(--text)}
+
+/* toast */
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:10px;font-size:13px;z-index:99;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow)}
+.toast.show{opacity:1}
+.toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--err)}
+
+/* ===== 对话 ===== */
+.chatlayout{display:flex;gap:16px;height:calc(100vh - 100px);min-height:480px}
+.convlist{width:230px;flex-shrink:0;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
+.convlist .ch{padding:11px 13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.convlist .cb{flex:1;overflow-y:auto;padding:8px}
+.conv{padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.conv:hover{background:var(--card2);color:var(--text)}
+.conv.active{background:linear-gradient(120deg,rgba(91,140,255,.18),rgba(139,92,246,.18));color:var(--text)}
+.conv .del{opacity:0;color:var(--err);background:none;font-size:14px;padding:0 2px}
+.conv:hover .del{opacity:1}
+.chatbox{flex:1;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.chat-head{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chat-body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:80%;padding:11px 15px;border-radius:12px;line-height:1.65;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
+.msg.user{background:var(--grad);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.bot{background:var(--bg2);align-self:flex-start;border-bottom-left-radius:4px;border:1px solid var(--border)}
+.msg.bot .mmeta{display:block;font-size:11px;color:var(--muted);margin-top:7px}
+.msg.err{background:rgba(239,95,107,.12);color:var(--err);align-self:flex-start;border:1px solid rgba(239,95,107,.3)}
+.srcbox{align-self:flex-start;max-width:80%;background:rgba(39,210,191,.07);border:1px solid rgba(39,210,191,.25);border-radius:10px;padding:9px 12px;font-size:12px}
+.srcbox .st{color:var(--accent);font-weight:600;margin-bottom:5px;font-size:11.5px}
+.srcbox .src{color:var(--muted);padding:3px 0;border-top:1px dashed var(--border)}
+.srcbox .src b{color:var(--text);font-weight:600}
+.typing{color:var(--muted);font-size:13px;display:flex;gap:3px;align-items:center}
+.typing span{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.chat-input{display:flex;gap:10px;padding:13px 16px;border-top:1px solid var(--border);background:var(--bg2)}
+.chat-input textarea{flex:1;min-height:46px;max-height:140px}
+.suggestions{display:flex;flex-wrap:wrap;gap:8px}
+.suggestions span{background:var(--card2);border:1px solid var(--border);color:var(--primary);padding:5px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+.suggestions span:hover{border-color:var(--primary)}
+.msg.bot .md{line-height:1.7}
+.msg.bot .md>*:first-child{margin-top:0}.msg.bot .md>*:last-child{margin-bottom:0}
+.msg.bot .md h1,.msg.bot .md h2,.msg.bot .md h3,.msg.bot .md h4{margin:.6em 0 .35em;line-height:1.35}
+.msg.bot .md p{margin:.4em 0}
+.msg.bot .md ul,.msg.bot .md ol{margin:.4em 0;padding-left:1.5em}
+.msg.bot .md code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px;color:#ff9ecb}
+.msg.bot .md pre{background:var(--card2);margin:.5em 0}
+.msg.bot .md pre code{background:transparent;padding:0;color:inherit}
+.msg.bot .md a{color:var(--primary)}
+.msg.bot .md blockquote{margin:.5em 0;padding:.1em 1em;border-left:3px solid var(--border);color:var(--muted)}
+.msg.bot .md table{border-collapse:collapse;margin:.6em 0}
+.msg.bot .md th,.msg.bot .md td{border:1px solid var(--border);padding:5px 10px;font-size:12.5px}
+.msg.bot .md img{max-width:100%}
+
+/* 工作流 DAG */
+.dag-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:auto;position:relative}
+.dag-svg text{fill:var(--text);font-size:12px}
+.dag-svg .node{fill:var(--card2);stroke:var(--border);rx:8}
+.dag-svg .node.brand{fill:rgba(91,140,255,.14);stroke:var(--primary)}
+.dag-svg .edge{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#dgarrow)}
+.dag-svg .elabel{fill:var(--accent);font-size:10.5px}
+
+/* 分段页签(卡片内) */
+.seg{display:flex;gap:6px;border-bottom:1px solid var(--border);margin-bottom:16px;flex-wrap:wrap}
+.seg button{background:none;color:var(--muted);padding:8px 14px;border-radius:8px 8px 0 0;font-size:13px;border-bottom:2px solid transparent}
+.seg button.active{color:var(--text);border-bottom-color:var(--primary);font-weight:600}
+.seg button:hover{color:var(--text)}
+.subpane{display:none}.subpane.active{display:block}
+
+/* 工具卡片 */
+.toolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.toolcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:15px;display:flex;flex-direction:column;gap:8px}
+.toolcard .tn{font-weight:700;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.toolcard .td{color:var(--muted);font-size:12px;flex:1;line-height:1.5}
+.toolcard .tfoot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.formgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--card2);border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--border)}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">AgentFlow</div>
+      <div class="tag">AI 智能体工作流平台</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div>当前模型</div>
+      <span class="pill info" id="sideProvider">…</span>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="title" id="pageTitle">对话</div>
+        <div class="crumb" id="pageCrumb">与 AI 智能体对话</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill good" id="healthPill"><span class="dot"></span>检测中</span>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="mhead"><div class="mt" id="modalTitle">标题</div><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mbody" id="modalBody"></div>
+    <div class="mfoot" id="modalFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 工具 ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=(m,t='')=>{const e=$('toast');e.textContent=m;e.className='toast show '+t;setTimeout(()=>e.classList.remove('show'),2400);};
+async function api(url,opt={}){
+  const res=await fetch(url,{headers:{'Content-Type':'application/json'},...opt});
+  if(!res.ok){let d=res.statusText;try{d=(await res.json()).detail||d;}catch(e){}throw new Error(typeof d==='string'?d:JSON.stringify(d));}
+  return res.json();
+}
+const get=u=>api(u);
+const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b||{})});
+const put=(u,b)=>api(u,{method:'PUT',body:JSON.stringify(b||{})});
+const del=u=>api(u,{method:'DELETE'});
+const unwrap=d=>(d&&typeof d==='object'&&'data'in d)?d.data:d;
+function renderMd(t){if(!t)return'';const m=window.marked;if(m){try{return m.parse(t);}catch(e){return esc(t);}}return esc(t);}
+function fmtBytes(n){if(n==null)return'—';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return n.toFixed(1)+' '+u[i];}
+function openModal(title,bodyHTML,footHTML){$('modalTitle').textContent=title;$('modalBody').innerHTML=bodyHTML;$('modalFoot').innerHTML=footHTML||'';$('modalMask').classList.add('show');}
+function closeModal(){$('modalMask').classList.remove('show');}
+$('modalMask').addEventListener('click',e=>{if(e.target.id==='modalMask')closeModal();});
+function jsonPre(o){return `<pre>${esc(JSON.stringify(o,null,2))}</pre>`;}
+function pill(status){const m={good:'good',ok:'good',healthy:'good',completed:'good',success:'good',closed:'good',true:'good',warn:'warn',pending:'warn',processing:'warn',half_open:'warn',bad:'bad',error:'bad',failed:'bad',unhealthy:'bad',open:'bad',false:'bad'};const cls=m[String(status).toLowerCase()]||'dim';return `<span class="pill ${cls}">${esc(status)}</span>`;}
+const loading=t=>`<div class="empty">${t||'加载中…'}</div>`;
+const errBox=e=>`<div class="empty" style="color:var(--err)">加载失败：${esc(e.message||e)}</div>`;
+
+/* ================= 导航与页面注册 ================= */
+const NAV=[
+  {group:'对话与问答',items:[
+    {id:'chat',ico:'💬',name:'AI 对话',crumb:'流式对话 · 可选 RAG 知识库增强'},
+    {id:'conversations',ico:'🗂',name:'会话管理',crumb:'历史对话的查看与管理'},
+    {id:'recommend',ico:'✨',name:'推荐与反馈',crumb:'问题推荐 · 相似问题 · 用户反馈'},
+  ]},
+  {group:'知识与检索',items:[
+    {id:'kb',ico:'📚',name:'知识库',crumb:'文档管理与检索状态'},
+    {id:'evaluation',ico:'📏',name:'RAG 评估',crumb:'检索与生成质量评估'},
+  ]},
+  {group:'编排与执行',items:[
+    {id:'workflows',ico:'🔀',name:'工作流',crumb:'DAG 编排 · 条件分支 · 执行'},
+    {id:'agents',ico:'🤖',name:'智能体',crumb:'多智能体列表与路由配置'},
+    {id:'tools',ico:'🧰',name:'工具市场',crumb:'工具注册表 · 在线执行 · 安装'},
+  ]},
+  {group:'高级功能',items:[
+    {id:'memory',ico:'🧠',name:'记忆',crumb:'对话上下文与历史记忆检索'},
+    {id:'reflection',ico:'🪞',name:'反思评估',crumb:'答案质量自我评估'},
+    {id:'review',ico:'🧑‍⚖️',name:'人工审核',crumb:'Human-in-the-loop 审核队列'},
+  ]},
+  {group:'企业监控',items:[
+    {id:'monitor',ico:'📊',name:'系统监控',crumb:'健康检查与系统指标'},
+    {id:'enterprise',ico:'🏢',name:'企业治理',crumb:'RBAC · 审计 · 熔断 · 限流 · 计费'},
+  ]},
+  {group:'系统',items:[
+    {id:'models',ico:'🎛',name:'模型切换',crumb:'切换底层大模型提供商'},
+  ]},
+];
+
+const content=$('content');
+const pages={};   // id -> {el, init, title, crumb}
+
+/* 构建侧边导航 */
+(function buildNav(){
+  const nav=$('nav');
+  NAV.forEach(g=>{
+    const grp=document.createElement('div');grp.className='nav-group';
+    grp.innerHTML=`<div class="gt">${esc(g.group)}</div>`;
+    g.items.forEach(it=>{
+      const b=document.createElement('div');b.className='nav-item';b.dataset.id=it.id;
+      b.innerHTML=`<span class="ico">${it.ico}</span><span>${esc(it.name)}</span>`;
+      b.onclick=()=>showPage(it.id);
+      grp.appendChild(b);
+    });
+    nav.appendChild(grp);
+  });
+})();
+
+function registerPage(id,title,crumb,html,init){
+  const sec=document.createElement('section');sec.className='page';sec.id='page-'+id;sec.innerHTML=html;
+  content.appendChild(sec);
+  pages[id]={el:sec,init,title,crumb,inited:false};
+}
+function showPage(id){
+  const p=pages[id];if(!p)return;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.id===id));
+  document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));
+  p.el.classList.add('active');
+  $('pageTitle').textContent=p.title;$('pageCrumb').textContent=p.crumb;
+  if(!p.inited){p.inited=true;try{p.init&&p.init();}catch(e){console.error(e);}}
+  else if(p.refresh){try{p.refresh();}catch(e){}}
+}
+function segInit(rootId){ // 卡片内分段页签（事件委托，避免闭包引用已卸载元素）
+  const seg=$(rootId);if(!seg)return;
+  const scope=seg.parentElement; // 子页签容器与 .seg 是兄弟节点
+  seg.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!b.dataset.p)return;
+    seg.querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+    scope.querySelectorAll('.subpane').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const pane=scope.querySelector('#'+b.dataset.p);
+    if(pane)pane.classList.add('active');
+    if(b.dataset.on&&typeof window[b.dataset.on]==='function')window[b.dataset.on]();
+  });
+}
+
+/* ================= 页面：AI 对话 ================= */
+registerPage('chat','AI 对话','流式对话 · 可选 RAG 知识库增强',`
+<div class="chatlayout">
+  <div class="convlist">
+    <div class="ch"><b style="font-size:13px">历史会话</b><button class="btn sm" id="newConv">＋新建</button></div>
+    <div class="cb" id="convBody"><div class="empty">加载中…</div></div>
+  </div>
+  <div class="chatbox">
+    <div class="chat-head">
+      <b>智能对话</b>
+      <span class="pill info" id="chatModel">模型…</span>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="ragToggle" style="width:auto"> RAG 知识库增强
+      </label>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="clearChat">清空</button>
+    </div>
+    <div class="chat-body" id="chatBody"><div class="suggestions" id="suggBox"></div></div>
+    <div class="chat-input">
+      <textarea id="chatInput" placeholder="输入问题，Enter 发送，Shift+Enter 换行"></textarea>
+      <button class="btn" id="sendBtn" style="align-self:flex-end">发送</button>
+    </div>
+  </div>
+</div>`,initChat);
+
+const CHAT_SUGGESTIONS=['用一句话介绍你自己','解释什么是 RAG','给我一个学习计划示例','写一首关于春天的短诗'];
+let streaming=false,hist=[],curConvId=null;
+function initChat(){
+  loadChatModel();showSugg();loadConvs();
+  $('sendBtn').onclick=doSend;
+  $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}});
+  $('clearChat').onclick=()=>{hist=[];curConvId=null;$('chatBody').innerHTML='<div class="suggestions" id="suggBox"></div>';showSugg();loadConvs();};
+  $('newConv').onclick=async()=>{try{const c=unwrap(await post('/api/conversations',{title:'新对话'}));curConvId=c&&c.id||null;hist=[];$('chatBody').innerHTML='';loadConvs();toast('已新建会话','ok');}catch(e){hist=[];curConvId=null;$('chatBody').innerHTML='';toast('已开启新对话');}};
+}
+async function loadChatModel(){try{const d=await get('/api/chat/models');$('chatModel').textContent=d.current||'默认';}catch(e){$('chatModel').textContent='未知';}}
+function showSugg(){const b=$('suggBox');if(!b)return;b.innerHTML='';CHAT_SUGGESTIONS.forEach(s=>{const sp=document.createElement('span');sp.textContent=s;sp.onclick=()=>{$('chatInput').value=s;doSend();};b.appendChild(sp);});}
+async function loadConvs(){
+  const body=$('convBody');
+  try{
+    const list=unwrap(await get('/api/conversations?limit=50'))||[];
+    if(!list.length){body.innerHTML='<div class="empty">暂无历史会话</div>';return;}
+    body.innerHTML=list.map(c=>`<div class="conv ${c.id===curConvId?'active':''}" data-id="${c.id}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title||('会话 '+c.id))}</span><button class="del" data-del="${c.id}">×</button></div>`).join('');
+    body.querySelectorAll('.conv').forEach(el=>{
+      el.onclick=e=>{if(e.target.dataset.del)return;loadConv(+el.dataset.id);};
+    });
+    body.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.onclick=async e=>{e.stopPropagation();try{await del('/api/conversations/'+btn.dataset.del);toast('已删除','ok');if(+btn.dataset.del===curConvId){curConvId=null;hist=[];$('chatBody').innerHTML='';}loadConvs();}catch(err){toast(err.message,'err');}};
+    });
+  }catch(e){body.innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
+}
+async function loadConv(id){
+  try{
+    const msgs=unwrap(await get(`/api/conversations/${id}/messages`))||[];
+    curConvId=id;hist=[];
+    $('chatBody').innerHTML='';
+    msgs.forEach(m=>{addMsg(m.role==='user'?'user':'bot',m.content);hist.push({role:m.role,content:m.content});});
+    loadConvs();
+  }catch(e){toast(e.message,'err');}
+}
+function addMsg(role,text,meta=''){$('chatBody').insertAdjacentHTML('beforeend',`<div class="msg ${role}">${role==='bot'?'<div class="md">'+renderMd(text)+'</div>':esc(text)}${meta?`<span class="mmeta">${esc(meta)}</span>`:''}</div>`);$('chatBody').scrollTop=$('chatBody').scrollHeight;}
+async function doSend(){
+  const input=$('chatInput').value.trim();if(!input||streaming)return;
+  const useRag=$('ragToggle').checked;
+  const sb=$('suggBox');if(sb)sb.remove();
+  $('chatInput').value='';addMsg('user',input);hist.push({role:'user',content:input});
+  const mid='m'+Date.now();
+  $('chatBody').insertAdjacentHTML('beforeend',`<div class="msg bot" id="${mid}"><span class="typing">正在思考<span></span><span></span><span></span></span></div>`);
+  $('chatBody').scrollTop=$('chatBody').scrollHeight;
+  streaming=true;$('sendBtn').disabled=true;
+  let full='',meta='';
+  try{
+    const url=useRag?'/chat/stream':'/api/chat/stream';
+    const payload=useRag?{query:input,conversation_id:curConvId,options:{search_type:'hybrid',top_k:6}}:{messages:hist};
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error((await res.json()).detail||'请求失败');
+    const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const line of lines){
+        const t=line.trim();if(!t.startsWith('data:'))continue;
+        const pl=t.slice(5).trim();if(pl==='[DONE]')continue;
+        let ev;try{ev=JSON.parse(pl);}catch(e){continue;}
+        if(ev.type==='meta'){meta=ev.model||'';}
+        else if(ev.type==='retrieval'&&ev.sources){renderSources(ev.sources);}
+        else if(ev.type==='error'){throw new Error(ev.detail);}
+        else{const d=(ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content)||'';if(d){full+=d;const el=$(mid);if(el)el.textContent=full;$('chatBody').scrollTop=$('chatBody').scrollHeight;}}
+      }
+    }
+  }catch(e){const el=$(mid);if(el){el.className='msg err';el.textContent='出错了：'+e.message;}hist.pop();}
+  finally{
+    streaming=false;$('sendBtn').disabled=false;
+    const el=$(mid);
+    if(full&&el){el.className='msg bot';el.innerHTML='<div class="md">'+renderMd(full)+'</div>'+(meta?`<span class="mmeta">${esc(meta)}</span>`:'');}
+    if(full){hist.push({role:'assistant',content:full});
+      if(curConvId){post(`/api/conversations/${curConvId}/messages`,{role:'user',content:input}).catch(()=>{});post(`/api/conversations/${curConvId}/messages`,{role:'assistant',content:full}).catch(()=>{});}
+    }
+    $('chatBody').scrollTop=$('chatBody').scrollHeight;
+  }
+}
+function renderSources(sources){
+  const html=`<div class="srcbox"><div class="st">📎 检索来源 (${sources.length})</div>${sources.map(s=>`<div class="src"><b>${esc(s.source||'知识库')}</b> · 相关度 ${esc(s.score)}<br>${esc((s.content||'').slice(0,120))}…</div>`).join('')}</div>`;
+  $('chatBody').insertAdjacentHTML('beforeend',html);
+}
+
+/* ================= 页面：会话管理 ================= */
+registerPage('conversations','会话管理','历史对话的查看与管理',`
+<div class="card"><h3>全部会话</h3><div class="sub">来自 /api/conversations · 点击可查看消息</div>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>ID</th><th>标题</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="convTb">${loading()}</tbody></table></div>
+</div>
+<div class="card" id="convDetailCard" style="display:none"><h3>会话消息</h3><div class="sub" id="convDetailMeta"></div><div id="convMsgs"></div></div>
+`,async function(){
+  try{
+    const list=unwrap(await get('/api/conversations?limit=100'))||[];
+    $('convTb').innerHTML=list.length?list.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.title||'—')}</td><td class="mono" style="font-size:12px;color:var(--muted)">${esc((c.created_at||'').replace('T',' ').slice(0,19))}</td>
+      <td><button class="btn ghost sm" onclick="viewConv(${c.id})">查看</button> <button class="btn danger sm" onclick="delConv(${c.id})">删除</button></td></tr>`).join('')
+      :`<tr><td colspan="4"><div class="empty">暂无会话</div></td></tr>`;
+  }catch(e){$('convTb').innerHTML=`<tr><td colspan="4">${errBox(e)}</td></tr>`;}
+});
+window.viewConv=async id=>{
+  try{
+    const msgs=unwrap(await get(`/api/conversations/${id}/messages`))||[];
+    $('convDetailCard').style.display='block';
+    $('convDetailMeta').textContent=`会话 #${id} · ${msgs.length} 条消息`;
+    $('convMsgs').innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.role==='user'?'user':'bot'}" style="max-width:100%;align-self:${m.role==='user'?'flex-end':'flex-start'};margin-bottom:8px">${m.role==='user'?esc(m.content):'<div class="md">'+renderMd(m.content)+'</div>'}</div>`).join(''):'<div class="empty">无消息</div>';
+    $('convMsgs').style.display='flex';$('convMsgs').style.flexDirection='column';
+    $('convDetailCard').scrollIntoView({behavior:'smooth'});
+  }catch(e){toast(e.message,'err');}
+};
+window.delConv=async id=>{if(!confirm('确定删除该会话？'))return;try{await del('/api/conversations/'+id);toast('已删除','ok');showPage('conversations');pages.conversations.inited=false;showPage('conversations');}catch(e){toast(e.message,'err');}};
+
+/* ================= 页面：推荐与反馈 ================= */
+registerPage('recommend','推荐与反馈','问题推荐 · 相似问题 · 用户反馈',`
+<div class="seg" id="recSeg">
+  <button class="active" data-p="sub-rec">问题推荐</button>
+  <button data-p="sub-similar">相似问题</button>
+  <button data-p="sub-fbstat" data-on="loadFbStat">反馈统计</button>
+  <button data-p="sub-fbrecent" data-on="loadFbRecent">最近反馈</button>
+</div>
+<div class="subpane active" id="sub-rec"><div class="card"><h3>为您推荐</h3><div class="sub">GET /api/recommendations</div><div class="suggestions" id="recList">${loading()}</div></div></div>
+<div class="subpane" id="sub-similar"><div class="card"><h3>查找相似问题</h3><div class="sub">GET /api/recommendations/similar</div>
+  <div style="display:flex;gap:10px"><input id="simQ" placeholder="输入一个问题，查找相似问题"><button class="btn" onclick="findSimilar()" style="flex-shrink:0">查找</button></div>
+  <div id="simResult" style="margin-top:14px"></div></div></div>
+<div class="subpane" id="sub-fbstat"><div class="grid" id="fbStat"></div></div>
+<div class="subpane" id="sub-fbrecent"><div class="card"><div class="tbwrap"><table class="tb"><thead><tr><th>ID</th><th>消息</th><th>评分</th><th>类型</th><th>评论</th></tr></thead><tbody id="fbRecentTb"></tbody></table></div></div></div>
+`,function(){
+  segInit('recSeg');
+  get('/api/recommendations?limit=8').then(d=>{
+    const list=unwrap(d)||[];
+    $('recList').innerHTML=list.length?list.map(r=>`<span onclick="useRec('${esc(r.question||r).replace(/'/g,"\\'")}')">${esc(r.question||r)}</span>`).join(''):'<div class="empty">暂无推荐</div>';
+  }).catch(e=>{$('recList').innerHTML=errBox(e);});
+});
+window.useRec=q=>{showPage('chat');$('chatInput').value=q;};
+window.findSimilar=async()=>{
+  const q=$('simQ').value.trim();if(!q)return;
+  $('simResult').innerHTML=loading();
+  try{const list=unwrap(await get('/api/recommendations/similar?question='+encodeURIComponent(q)))||[];
+    $('simResult').innerHTML=list.length?'<div class="list">'+list.map(s=>`<div class="item"><div><div class="nm">${esc(s.question||s)}</div><div class="ds">相似度 ${esc(s.score!=null?s.score:'—')}</div></div></div>`).join('')+'</div>':'<div class="empty">未找到相似问题</div>';
+  }catch(e){$('simResult').innerHTML=errBox(e);}
+};
+window.loadFbStat=async()=>{
+  $('fbStat').innerHTML=loading();
+  try{const s=unwrap(await get('/api/feedbacks/statistics'))||{};
+    $('fbStat').innerHTML=Object.entries(s).map(([k,v])=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(typeof v==='object'?JSON.stringify(v):v)}</div></div>`).join('')||'<div class="empty">暂无数据</div>';
+  }catch(e){$('fbStat').innerHTML=errBox(e);}
+};
+window.loadFbRecent=async()=>{
+  $('fbRecentTb').innerHTML=loading();
+  try{const list=unwrap(await get('/api/feedbacks/recent?limit=50'))||[];
+    $('fbRecentTb').innerHTML=list.length?list.map(f=>`<tr><td class="mono">${f.id}</td><td class="mono">${f.message_id}</td><td>${f.rating!=null?'⭐'.repeat(f.rating):'—'}</td><td>${pill(f.feedback_type||'rating')}</td><td>${esc(f.comment||'—')}</td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">暂无反馈</div></td></tr>`;
+  }catch(e){$('fbRecentTb').innerHTML=`<tr><td colspan="5">${errBox(e)}</td></tr>`;}
+};
+
+/* ================= 页面：知识库 ================= */
+registerPage('kb','知识库','文档管理与检索状态',`
+<div class="grid" id="kbStats"></div>
+<div class="card"><h3>文档管理</h3><div class="sub">来自 /api/knowledge-base/documents · 支持查看与删除</div>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>ID</th><th>文件名</th><th>状态</th><th>分块</th><th>大小</th><th>操作</th></tr></thead><tbody id="kbTb">${loading()}</tbody></table></div>
+</div>
+<div class="card"><h3>原始文档目录</h3><div class="sub" id="kbMeta">加载中…</div><div id="kbDocsBody"></div></div>
+`,async function(){
+  // 状态卡片
+  try{
+    const d=await get('/api/kb/status');
+    $('kbMeta').textContent='知识库目录：'+d.knowledge_base_dir;
+    $('kbStats').innerHTML=`
+      <div class="stat"><div class="k">文档数</div><div class="v">${d.document_count}</div></div>
+      <div class="stat"><div class="k">向量库</div><div class="v ${d.vectorstore_exists?'good':'warn'}">${d.vectorstore_exists?'已构建':'未构建'}</div></div>
+      <div class="stat"><div class="k">RAG 可用</div><div class="v ${d.rag_ready?'good':'bad'}">${d.rag_ready?'可用':'不可用'}</div></div>
+      <div class="stat"><div class="k">依赖</div><div class="v" style="font-size:13px">${d.deps.torch?'PyTorch ✓':'PyTorch ✗'} / ${d.deps.sentence_transformers?'sbert ✓':'sbert ✗'}</div></div>`;
+    $('kbDocsBody').innerHTML=d.documents&&d.documents.length?'<div class="list">'+d.documents.map(x=>`<div class="item"><span class="nm">📄 ${esc(x)}</span></div>`).join('')+'</div>':'<div class="empty">知识库目录为空，请将文档放入 knowledge_base/</div>';
+  }catch(e){$('kbStats').innerHTML=errBox(e);}
+  // DB 文档
+  try{
+    const docs=unwrap(await get('/api/knowledge-base/documents?limit=100'))||[];
+    $('kbTb').innerHTML=docs.length?docs.map(d=>`<tr><td class="mono">${d.id}</td><td>${esc(d.file_name||d.title||'—')}</td><td>${pill(d.status||'—')}</td><td class="mono">${d.chunk_count??'—'}</td><td class="mono" style="font-size:12px">${d.file_size?fmtBytes(d.file_size):'—'}</td>
+      <td><button class="btn ghost sm" onclick="viewDoc(${d.id})">详情</button> <button class="btn danger sm" onclick="delDoc(${d.id})">删除</button></td></tr>`).join('')
+      :`<tr><td colspan="6"><div class="empty">数据库暂无文档记录</div></td></tr>`;
+  }catch(e){$('kbTb').innerHTML=`<tr><td colspan="6">${errBox(e)}</td></tr>`;
+  }
+});
+window.viewDoc=async id=>{try{const d=unwrap(await get('/api/knowledge-base/documents/'+id));openModal('文档详情 #'+id,jsonPre(d),`<button class="btn ghost" onclick="closeModal()">关闭</button>`);}catch(e){toast(e.message,'err');}};
+window.delDoc=async id=>{if(!confirm('确定删除该文档？'))return;try{await del('/api/knowledge-base/documents/'+id);toast('已删除','ok');pages.kb.inited=false;showPage('kb');}catch(e){toast(e.message,'err');}};
+
+/* ================= 页面：RAG 评估 ================= */
+registerPage('evaluation','RAG 评估','检索与生成质量评估',`
+<div class="row">
+  <div class="card"><h3>单次评估</h3><div class="sub">POST /api/evaluation/evaluate · 评估一条问答的质量</div>
+    <div class="field"><label class="fl">问题</label><input id="evQ" placeholder="用户的问题"></div>
+    <div class="field"><label class="fl">答案</label><textarea id="evA" rows="3" placeholder="生成的答案"></textarea></div>
+    <div class="field"><label class="fl">检索上下文（每行一条）</label><textarea id="evC" rows="3" placeholder="检索到的上下文片段"></textarea></div>
+    <div class="field"><label class="fl">标准答案（可选）</label><input id="evG" placeholder="用于计算正确性"></div>
+    <button class="btn" onclick="runEval()">开始评估</button>
+  </div>
+  <div class="card"><h3>评估结果</h3><div class="sub">各项指标得分 (0-1)</div><div id="evResult"><div class="empty">提交后在此显示</div></div></div>
+</div>
+<div class="card"><h3>评估指标说明</h3><div class="sub">GET /api/evaluation/metrics</div><div id="evMetrics">${loading()}</div></div>
+`,async function(){
+  try{const m=unwrap(await get('/api/evaluation/metrics'));
+    const flat=[];const walk=(o,p)=>{for(const[k,v]of Object.entries(o)){if(typeof v==='object')walk(v,p+k+' / ');else flat.push([p+k,v]);}};
+    walk(m,'');
+    $('evMetrics').innerHTML='<div class="list">'+flat.map(([k,v])=>`<div class="item"><div><div class="nm">${esc(k)}</div><div class="ds">${esc(v)}</div></div></div>`).join('')+'</div>';
+  }catch(e){$('evMetrics').innerHTML=errBox(e);}
+});
+window.runEval=async()=>{
+  const q=$('evQ').value.trim(),a=$('evA').value.trim();if(!q||!a){toast('请填写问题与答案','err');return;}
+  $('evResult').innerHTML=loading('评估中…');
+  const contexts=$('evC').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  try{
+    const r=unwrap(await post('/api/evaluation/evaluate',{query:q,answer:a,contexts,ground_truth:$('evG').value.trim()||null}));
+    const metrics=r.metrics||r;
+    const bar=(k,v)=>{const pct=Math.round((+v||0)*100);const cls=pct>=70?'good':pct>=40?'warn':'bad';return `<div class="stat" style="margin-bottom:10px"><div class="k">${esc(k)}</div><div class="v ${cls}">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;};
+    let html='';
+    if(typeof metrics==='object'){for(const[k,v]of Object.entries(metrics)){if(typeof v==='number')html+=bar(k,v);}}
+    if(r.overall_score!=null)html+=bar('综合得分 overall_score',r.overall_score);
+    $('evResult').innerHTML=html||jsonPre(r);
+  }catch(e){$('evResult').innerHTML=errBox(e);}
+};
+
+/* ================= 页面：工作流 ================= */
+registerPage('workflows','工作流','DAG 编排 · 条件分支 · 执行',`
+<div class="row" style="align-items:flex-start">
+  <div class="card" style="max-width:360px"><h3>工作流列表</h3><div class="sub">GET /api/workflows</div>
+    <div class="list" id="wfList">${loading()}</div>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="newWorkflow()">＋ 新建工作流</button>
+  </div>
+  <div class="card" style="flex:2"><h3 id="wfDetailTitle">工作流详情</h3><div class="sub" id="wfDetailSub">选择左侧工作流查看 DAG 与执行</div>
+    <div id="wfDetail"><div class="empty">← 请选择一个工作流</div></div>
+  </div>
+</div>
+`,async function(){await loadWfList();});
+async function loadWfList(){
+  try{
+    const list=unwrap(await get('/api/workflows'))||[];
+    $('wfList').innerHTML=list.length?list.map(w=>`<div class="item" style="cursor:pointer" onclick="viewWorkflow('${esc(w.id)}')"><div><div class="nm">${esc(w.name||w.id)}</div><div class="ds">${esc(w.description||'')}</div></div><span style="color:var(--muted)">›</span></div>`).join(''):'<div class="empty">暂无工作流</div>';
+  }catch(e){$('wfList').innerHTML=errBox(e);}
+}
+window.viewWorkflow=async id=>{
+  try{
+    const w=unwrap(await get('/api/workflows/'+id));
+    $('wfDetailTitle').textContent=w.name||id;
+    $('wfDetailSub').textContent=w.description||('ID: '+id);
+    renderWfDetail(w);
+  }catch(e){toast(e.message,'err');}
+};
+function renderWfDetail(w){
+  const nodes=w.nodes||[],edges=w.edges||[];
+  // 简易分层 DAG 布局
+  const svg=drawDag(nodes,edges,w.entry);
+  $('wfDetail').innerHTML=`
+    <div class="dag-wrap">${svg}</div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" onclick="execWorkflow('${esc(w.id)}')">▶ 执行</button>
+      <button class="btn ghost" onclick='openModal("工作流定义",${JSON.stringify('jsonPre('+JSON.stringify(w)+')')},"")'>查看 JSON</button>
+      <button class="btn danger" onclick="delWorkflow('${esc(w.id)}')">删除</button>
+    </div>
+    <div id="wfExecResult" style="margin-top:14px"></div>`;
+}
+function drawDag(nodes,edges,entry){
+  if(!nodes.length)return '<div class="empty">无节点</div>';
+  // 计算层级(BFS)
+  const adj={};nodes.forEach(n=>adj[n.id]=[]);
+  edges.forEach(e=>{const f=e.from||e.from_;if(adj[f])adj[f].push(e.to);});
+  const level={};const start=entry||nodes[0].id;
+  const q=[start];level[start]=0;
+  while(q.length){const c=q.shift();(adj[c]||[]).forEach(n=>{if(level[n]==null){level[n]=level[c]+1;q.push(n);}});}
+  nodes.forEach(n=>{if(level[n.id]==null)level[n.id]=0;});
+  const layers={};nodes.forEach(n=>{(layers[level[n.id]]=layers[level[n.id]]||[]).push(n);});
+  const NW=130,NH=46,GX=180,GY=90,maxL=Math.max(...Object.keys(level).map(Number));
+  const W=(maxL+1)*GX+60;
+  const pos={};
+  Object.entries(layers).forEach(([l,ns])=>{const H=ns.length*GY;ns.forEach((n,i)=>{pos[n.id]={x:+l*GX+40,y:i*GY+40};});});
+  const H=(Math.max(...Object.values(layers).map(a=>a.length)))*GY+40;
+  let svg=`<svg class="dag-svg" width="${W}" height="${H}" style="min-width:100%"><defs><marker id="dgarrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="var(--muted)"/></marker></defs>`;
+  edges.forEach(e=>{const f=pos[e.from||e.from_],t=pos[e.to];if(!f||!t)return;
+    const x1=f.x+NW,y1=f.y+NH/2,x2=t.x,y2=t.y+NH/2,mx=(x1+x2)/2;
+    svg+=`<path class="edge" d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}"/>`;
+    if(e.condition)svg+=`<text class="elabel" x="${mx}" y="${(y1+y2)/2-6}" text-anchor="middle">${esc(e.condition)}</text>`;});
+  nodes.forEach(n=>{const p=pos[n.id];const isEntry=n.id===start;
+    svg+=`<g><rect class="node ${isEntry?'brand':''}" x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="8"/>
+    <text x="${p.x+NW/2}" y="${p.y+20}" text-anchor="middle" style="font-weight:600">${esc(n.name||n.id)}</text>
+    <text x="${p.x+NW/2}" y="${p.y+36}" text-anchor="middle" style="fill:var(--muted);font-size:10.5px">${esc(n.type)}</text></g>`;});
+  return svg+'</svg>';
+}
+window.execWorkflow=async id=>{
+  $('wfExecResult').innerHTML=loading('执行中…');
+  try{const r=await post(`/api/workflows/${id}/execute`,{inputs:{messages:[{role:'user',content:'测试执行'}]}});
+    $('wfExecResult').innerHTML='<h3 style="font-size:13px;margin-bottom:8px">执行结果</h3>'+jsonPre(unwrap(r));
+  }catch(e){$('wfExecResult').innerHTML=errBox(e);}
+};
+window.delWorkflow=async id=>{if(!confirm('确定删除该工作流？'))return;try{await del('/api/workflows/'+id);toast('已删除','ok');await loadWfList();$('wfDetail').innerHTML='<div class="empty">← 请选择一个工作流</div>';}catch(e){toast(e.message,'err');}};
+window.newWorkflow=()=>{
+  openModal('新建工作流',`
+    <div class="field"><label class="fl">ID（唯一标识）</label><input id="nwfId" placeholder="my_workflow"></div>
+    <div class="field"><label class="fl">名称</label><input id="nwfName" placeholder="我的工作流"></div>
+    <div class="field"><label class="fl">描述</label><input id="nwfDesc" placeholder="可选"></div>
+    <div class="field"><label class="fl">节点类型说明</label><div style="font-size:12px;color:var(--muted)">内置类型：start / agent / tool / review / condition / parallel / end</div></div>
+    <div id="nwfNodes"></div>
+    <button class="btn ghost sm" onclick="addWfNode()">＋ 添加节点</button>
+    <div id="nwfEdges" style="margin-top:14px"></div>
+    <button class="btn ghost sm" onclick="addWfEdge()">＋ 添加边</button>
+  `,`<button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="submitWorkflow()">创建</button>`);
+  addWfNode();addWfEdge();
+};
+window.addWfNode=()=>{const i=document.querySelectorAll('#nwfNodes .nrow').length;
+  $('nwfNodes').insertAdjacentHTML('beforeend',`<div class="nrow" style="display:flex;gap:8px;margin-bottom:8px"><input class="nid" placeholder="节点ID" style="flex:1"><select class="ntype" style="flex:1"><option>start</option><option>agent</option><option>tool</option><option>review</option><option>condition</option><option>parallel</option><option>end</option></select></div>`);};
+window.addWfEdge=()=>{$('nwfEdges').insertAdjacentHTML('beforeend',`<div class="erow" style="display:flex;gap:8px;margin-bottom:8px"><input class="efrom" placeholder="from" style="flex:1"><input class="eto" placeholder="to" style="flex:1"><input class="econd" placeholder="条件(可选)" style="flex:1"></div>`);};
+window.submitWorkflow=async()=>{
+  const id=$('nwfId').value.trim(),name=$('nwfName').value.trim();
+  if(!id||!name){toast('请填写ID与名称','err');return;}
+  const nodes=[...document.querySelectorAll('#nwfNodes .nrow')].map(r=>({id:r.querySelector('.nid').value.trim(),type:r.querySelector('.ntype').value})).filter(n=>n.id);
+  const edges=[...document.querySelectorAll('#nwfEdges .erow')].map(r=>{const o={from:r.querySelector('.efrom').value.trim(),to:r.querySelector('.eto').value.trim()};const c=r.querySelector('.econd').value.trim();if(c)o.condition=c;return o;}).filter(e=>e.from&&e.to);
+  if(!nodes.length){toast('至少添加一个节点','err');return;}
+  try{await post('/api/workflows',{id,name,description:$('nwfDesc').value.trim(),entry:nodes[0].id,nodes,edges});
+    closeModal();toast('已创建','ok');await loadWfList();viewWorkflow(id);
+  }catch(e){toast(e.message,'err');}
+};
+
+/* ================= 页面：智能体 ================= */
+registerPage('agents','智能体','多智能体列表与路由配置',`
+<div class="card"><h3>智能体列表</h3><div class="sub">GET /api/agents · 点击卡片查看详情</div><div class="toolgrid" id="agentList">${loading()}</div></div>
+<div class="row">
+  <div class="card"><h3>路由配置</h3><div class="sub">GET/PUT /api/agents/routing/config</div>
+    <div class="field"><label class="fl">启用多智能体</label><select id="rtEnabled"><option value="">不修改</option><option value="true">启用</option><option value="false">禁用</option></select></div>
+    <div class="field"><label class="fl">模式</label><select id="rtMode"><option value="">不修改</option><option value="auto">auto</option><option value="always">always</option><option value="never">never</option></select></div>
+    <div class="field"><label class="fl">复杂度阈值 (0-1)</label><input id="rtTh" type="number" step="0.05" min="0" max="1" placeholder="0.5"></div>
+    <button class="btn" onclick="saveRouting()">保存配置</button>
+    <div id="rtCfgView" style="margin-top:12px">${loading()}</div>
+  </div>
+  <div class="card"><h3>路由测试</h3><div class="sub">GET /api/agents/routing/test · 输入问题看路由判断</div>
+    <div style="display:flex;gap:10px"><input id="rtTestQ" placeholder="输入测试问题"><button class="btn" onclick="testRouting()" style="flex-shrink:0">测试</button></div>
+    <div id="rtTestResult" style="margin-top:12px"></div>
+  </div>
+</div>
+<div class="card"><h3>路由示例</h3><div class="sub">GET /api/agents/routing/examples</div><div class="grid" id="rtExamples">${loading()}</div></div>
+`,async function(){
+  try{
+    const d=await get('/api/agents');const list=unwrap(d)||[];
+    $('agentList').innerHTML=list.length?list.map(a=>`<div class="toolcard" style="cursor:pointer" onclick="viewAgent('${esc(a.id||a.name)}')"><div class="tn">${esc(a.name||a.id||'未命名')}</div><div class="td">${esc(a.description||a.role||'')}</div><div class="tfoot"><span class="pill info">${esc(a.role||a.type||'agent')}</span><span style="color:var(--muted)">›</span></div></div>`).join(''):'<div class="empty">暂无智能体</div>';
+  }catch(e){$('agentList').innerHTML=errBox(e);}
+  loadRoutingCfg();
+  try{const ex=unwrap(await get('/api/agents/routing/examples'))||[];
+    $('rtExamples').innerHTML=ex.length?ex.map(x=>`<div class="stat"><div class="k">${esc(x.type||x.category||'示例')}</div><div style="font-size:13px;margin:6px 0">${esc(x.query||'')}</div><div class="ds" style="color:var(--muted);font-size:12px">→ ${esc(x.expected_mode||x.agent||'')} · ${esc(x.reason||'')}</div></div>`).join(''):'<div class="empty">—</div>';
+  }catch(e){$('rtExamples').innerHTML=errBox(e);}
+});
+async function loadRoutingCfg(){try{const c=unwrap(await get('/api/agents/routing/config'));$('rtCfgView').innerHTML=jsonPre(c);}catch(e){$('rtCfgView').innerHTML=errBox(e);}}
+window.viewAgent=async id=>{try{const a=unwrap(await get('/api/agents/'+encodeURIComponent(id)));openModal('智能体详情',jsonPre(a),`<button class="btn ghost" onclick="closeModal()">关闭</button>`);}catch(e){toast(e.message,'err');}};
+window.saveRouting=async()=>{
+  const body={};
+  if($('rtEnabled').value!=='')body.enabled=$('rtEnabled').value==='true';
+  if($('rtMode').value)body.mode=$('rtMode').value;
+  if($('rtTh').value)body.threshold=parseFloat($('rtTh').value);
+  try{await put('/api/agents/routing/config',body);toast('已保存','ok');loadRoutingCfg();}catch(e){toast(e.message,'err');}
+};
+window.testRouting=async()=>{
+  const q=$('rtTestQ').value.trim();if(!q)return;
+  $('rtTestResult').innerHTML=loading();
+  try{const r=unwrap(await get('/api/agents/routing/test?query='+encodeURIComponent(q)));$('rtTestResult').innerHTML=jsonPre(r);}catch(e){$('rtTestResult').innerHTML=errBox(e);}
+};
+
+/* ================= 页面：工具市场 ================= */
+registerPage('tools','工具市场','工具注册表 · 在线执行 · 安装',`
+<div class="seg" id="toolSeg">
+  <button class="active" data-p="sub-tools">已注册工具</button>
+  <button data-p="sub-market" data-on="loadMarket">工具市场</button>
+  <button data-p="sub-schema" data-on="loadSchemas">Function Schema</button>
+</div>
+<div class="subpane active" id="sub-tools"><div class="toolgrid" id="toolList">${loading()}</div></div>
+<div class="subpane" id="sub-market">
+  <div class="card"><div style="display:flex;gap:10px;margin-bottom:14px"><input id="mkQ" placeholder="搜索工具（名称/描述）"><button class="btn" onclick="searchMarket()" style="flex-shrink:0">搜索</button></div>
+  <div class="toolgrid" id="marketList">${loading()}</div></div>
+</div>
+<div class="subpane" id="sub-schema"><div class="card"><h3>Function Calling Schema</h3><div class="sub">供 LLM 工具调用使用</div><div id="schemaView">${loading()}</div></div></div>
+`,function(){segInit('toolSeg');loadTools();});
+async function loadTools(){
+  try{
+    const d=unwrap(await get('/api/tools'))||{};
+    const tools=Array.isArray(d)?d:Object.entries(d).map(([k,v])=>({name:k,...(typeof v==='object'?v:{description:String(v)})}));
+    $('toolList').innerHTML=tools.length?tools.map(t=>`<div class="toolcard"><div class="tn">${esc(t.name)}</div><div class="td">${esc(t.description||'')}</div>
+      <div class="tfoot"><span class="pill dim">${esc(t.category||'builtin')}</span><button class="btn sm" onclick="execToolUI('${esc(t.name)}')">执行</button></div></div>`).join(''):'<div class="empty">暂无工具</div>';
+  }catch(e){$('toolList').innerHTML=errBox(e);}
+}
+window.execToolUI=async name=>{
+  let params={};
+  try{const d=unwrap(await get('/api/tools/'+encodeURIComponent(name)));params=d.parameters||[];}catch(e){}
+  const fields=params.map(p=>`<div class="field"><label class="fl">${esc(p.name)} ${p.required?'<span style="color:var(--err)">*</span>':''} <span style="color:var(--muted)">(${esc(p.type)})</span></label><input data-p="${esc(p.name)}" data-req="${p.required}" placeholder="${esc(p.description||'')}"></div>`).join('');
+  openModal('执行工具：'+name,(fields||'<div class="empty">该工具无需参数</div>')+`<div id="toolResult" style="margin-top:12px"></div>`,
+    `<button class="btn ghost" onclick="closeModal()">关闭</button><button class="btn" onclick="runTool('${esc(name)}')">运行</button>`);
+};
+window.runTool=async name=>{
+  const params={};let ok=true;
+  document.querySelectorAll('#modalBody [data-p]').forEach(el=>{const v=el.value.trim();if(v)params[el.dataset.p]=v;else if(el.dataset.req==='true')ok=false;});
+  if(!ok){toast('请填写必填参数','err');return;}
+  $('toolResult').innerHTML=loading('执行中…');
+  try{const r=unwrap(await post('/api/tools/'+encodeURIComponent(name)+'/execute',{params}));$('toolResult').innerHTML=jsonPre(r);}catch(e){$('toolResult').innerHTML=errBox(e);}
+};
+window.loadMarket=async()=>{
+  $('marketList').innerHTML=loading();
+  try{const list=unwrap(await get('/api/marketplace'))||[];renderMarket(list);}catch(e){$('marketList').innerHTML=errBox(e);}
+};
+function renderMarket(list){
+  $('marketList').innerHTML=list.length?list.map(t=>`<div class="toolcard"><div class="tn">${esc(t.name||t.id)}</div><div class="td">${esc(t.description||'')}</div>
+    <div class="tfoot"><span class="pill info">${esc(t.category||'—')}</span>
+    ${t.installed?`<button class="btn danger sm" onclick="mkAction('${esc(t.id||t.name)}','uninstall')">卸载</button>`:`<button class="btn sm" onclick="mkAction('${esc(t.id||t.name)}','install')">安装</button>`}</div></div>`).join(''):'<div class="empty">市场暂无工具</div>';
+}
+window.searchMarket=async()=>{
+  const q=$('mkQ').value.trim();if(!q){loadMarket();return;}
+  $('marketList').innerHTML=loading();
+  try{const list=unwrap(await get('/api/marketplace/search?q='+encodeURIComponent(q)))||[];renderMarket(list);}catch(e){$('marketList').innerHTML=errBox(e);}
+};
+window.mkAction=async(id,act)=>{try{await post('/api/marketplace/'+act,{tool_id:id});toast(act==='install'?'已安装':'已卸载','ok');loadMarket();}catch(e){toast(e.message,'err');}};
+window.loadSchemas=async()=>{try{const s=unwrap(await get('/api/tools/schemas'));$('schemaView').innerHTML=jsonPre(s);}catch(e){$('schemaView').innerHTML=errBox(e);}};
+
+/* ================= 页面：记忆 ================= */
+registerPage('memory','记忆','对话上下文与历史记忆检索',`
+<div class="row">
+  <div class="card"><h3>对话上下文</h3><div class="sub">GET /api/advanced/memory/context</div>
+    <div class="two">
+      <div class="field"><label class="fl">用户ID(可选)</label><input id="memUid" type="number"></div>
+      <div class="field"><label class="fl">会话ID(可选)</label><input id="memCid" type="number"></div>
+    </div>
+    <button class="btn" onclick="loadMemCtx()">获取上下文</button>
+    <div id="memCtx" style="margin-top:12px">${loading('—')}</div>
+  </div>
+  <div class="card"><h3>添加记忆 & 搜索</h3><div class="sub">POST message · GET search</div>
+    <div class="field"><label class="fl">添加一条记忆</label><div style="display:flex;gap:8px"><input id="memAdd" placeholder="内容"><button class="btn ghost" onclick="addMemory()" style="flex-shrink:0">添加</button></div></div>
+    <div class="field"><label class="fl">搜索历史记忆</label><div style="display:flex;gap:8px"><input id="memQ" placeholder="关键词"><button class="btn" onclick="searchMemory()" style="flex-shrink:0">搜索</button></div></div>
+    <div id="memSearch"></div>
+  </div>
+</div>
+`,function(){});
+window.loadMemCtx=async()=>{
+  $('memCtx').innerHTML=loading();
+  const u=$('memUid').value,c=$('memCid').value;
+  const qs=[];if(u)qs.push('user_id='+u);if(c)qs.push('conversation_id='+c);
+  try{const d=unwrap(await get('/api/advanced/memory/context?'+qs.join('&')));
+    $('memCtx').innerHTML='<h4 style="font-size:12.5px;margin:8px 0">上下文</h4>'+jsonPre(d.context)+'<h4 style="font-size:12.5px;margin:8px 0">最近消息</h4>'+jsonPre(d.recent_messages);
+  }catch(e){$('memCtx').innerHTML=errBox(e);}
+};
+window.addMemory=async()=>{
+  const c=$('memAdd').value.trim();if(!c)return;
+  try{await post('/api/advanced/memory/message?content='+encodeURIComponent(c)+'&role=user');toast('已添加','ok');$('memAdd').value='';}catch(e){toast(e.message,'err');}
+};
+window.searchMemory=async()=>{
+  const q=$('memQ').value.trim();if(!q)return;
+  $('memSearch').innerHTML=loading();
+  try{const r=unwrap(await get('/api/advanced/memory/search?query='+encodeURIComponent(q)));$('memSearch').innerHTML=jsonPre(r);}catch(e){$('memSearch').innerHTML=errBox(e);}
+};
+
+/* ================= 页面：反思评估 ================= */
+registerPage('reflection','反思评估','答案质量自我评估',`
+<div class="row">
+  <div class="card"><h3>反思评估</h3><div class="sub">POST /api/advanced/reflection/evaluate · Agent 自我反思答案质量</div>
+    <div class="field"><label class="fl">问题</label><input id="rfQ"></div>
+    <div class="field"><label class="fl">答案</label><textarea id="rfA" rows="3"></textarea></div>
+    <div class="field"><label class="fl">检索上下文(可选)</label><textarea id="rfC" rows="2"></textarea></div>
+    <button class="btn" onclick="runReflect()">评估</button>
+  </div>
+  <div class="card"><h3>评估结果</h3><div class="sub">质量得分与改进建议</div><div id="rfResult"><div class="empty">提交后在此显示</div></div></div>
+</div>
+`,function(){});
+window.runReflect=async()=>{
+  const q=$('rfQ').value.trim(),a=$('rfA').value.trim();if(!q||!a){toast('请填写问题与答案','err');return;}
+  $('rfResult').innerHTML=loading('评估中…');
+  try{const r=unwrap(await post('/api/advanced/reflection/evaluate',{query:q,answer:a,context:$('rfC').value.trim()}));
+    let html='';
+    if(r.score!=null){const pct=Math.round(r.score*100);html+=`<div class="stat" style="margin-bottom:12px"><div class="k">质量得分</div><div class="v ${pct>=70?'good':pct>=40?'warn':'bad'}">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;}
+    html+=jsonPre(r);$('rfResult').innerHTML=html;
+  }catch(e){$('rfResult').innerHTML=errBox(e);}
+};
+
+/* ================= 页面：人工审核 ================= */
+registerPage('review','人工审核','Human-in-the-loop 审核队列',`
+<div class="grid" id="reviewStats"></div>
+<div class="card"><h3>待审核列表</h3><div class="sub">GET /api/advanced/review/pending</div>
+  <div class="list" id="reviewList">${loading()}</div>
+</div>
+`,async function(){
+  try{const s=unwrap(await get('/api/advanced/review/statistics'))||{};
+    $('reviewStats').innerHTML=Object.entries(s).map(([k,v])=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('')||'';
+  }catch(e){$('reviewStats').innerHTML=errBox(e);}
+  loadReviews();
+});
+async function loadReviews(){
+  try{
+    const list=unwrap(await get('/api/advanced/review/pending?limit=20'))||[];
+    $('reviewList').innerHTML=list.length?list.map(r=>`<div class="item" style="align-items:flex-start"><div style="flex:1"><div class="nm">${esc(r.query||r.question||('请求 '+(r.id||r.request_id||'')))}</div><div class="ds" style="margin:6px 0;white-space:pre-wrap">${esc(r.answer||r.content||'')}</div><div class="ds">ID: <span class="mono">${esc(r.id||r.request_id)}</span></div></div>
+      <div class="acts"><button class="btn sm" onclick="reviewAct('${esc(r.id||r.request_id)}','approve')">批准</button><button class="btn ghost sm" onclick="reviewAct('${esc(r.id||r.request_id)}','modify')">修改</button><button class="btn danger sm" onclick="reviewAct('${esc(r.id||r.request_id)}','reject')">拒绝</button></div></div>`).join(''):'<div class="empty">暂无待审核项</div>';
+  }catch(e){$('reviewList').innerHTML=errBox(e);}
+}
+window.reviewAct=async(id,act)=>{
+  let body={reviewer:'admin',comment:''};
+  if(act==='modify'){const na=prompt('请输入修改后的答案：');if(na==null)return;body.modified_answer=na;}
+  else if(!confirm(`确定${act==='approve'?'批准':'拒绝'}该请求？`))return;
+  try{await post(`/api/advanced/review/${encodeURIComponent(id)}/${act}`,body);toast('操作成功','ok');loadReviews();}catch(e){toast(e.message,'err');}
+};
+
+/* ================= 页面：系统监控 ================= */
+registerPage('monitor','系统监控','健康检查与系统指标',`
+<div class="grid" id="monStats"></div>
+<div class="row">
+  <div class="card"><h3>健康检查</h3><div class="sub">GET /health</div><div id="healthDetail">${loading()}</div></div>
+  <div class="card"><h3>系统信息</h3><div class="sub">GET /info</div><div id="sysInfo">${loading()}</div></div>
+</div>
+`,async function(){
+  try{
+    const m=await get('/metrics');const s=m.system||{};
+    const mem=s.memory&&s.memory.percent||0,disk=s.disk&&s.disk.percent||0,cpu=s.cpu_percent||0;
+    const cls=v=>v>85?'bad':v>60?'warn':'good';
+    $('monStats').innerHTML=`
+      <div class="stat"><div class="k">CPU</div><div class="v ${cls(cpu)}">${cpu}%</div><div class="bar"><i style="width:${cpu}%"></i></div></div>
+      <div class="stat"><div class="k">内存</div><div class="v ${cls(mem)}">${mem}%</div><div class="bar"><i style="width:${mem}%"></i></div></div>
+      <div class="stat"><div class="k">磁盘</div><div class="v ${cls(disk)}">${disk}%</div><div class="bar"><i style="width:${disk}%"></i></div></div>
+      <div class="stat"><div class="k">运行时长</div><div class="v">${Math.floor((m.uptime||0)/60)}<span style="font-size:13px;color:var(--muted)"> 分</span></div></div>`;
+  }catch(e){$('monStats').innerHTML=errBox(e);}
+  try{$('healthDetail').innerHTML=jsonPre(await get('/health'));}catch(e){$('healthDetail').innerHTML=errBox(e);}
+  try{$('sysInfo').innerHTML=jsonPre(await get('/info'));}catch(e){$('sysInfo').innerHTML=errBox(e);}
+});
+
+/* ================= 页面：企业治理 ================= */
+registerPage('enterprise','企业治理','RBAC · 审计 · 熔断 · 限流 · 计费',`
+<div class="seg" id="entSeg">
+  <button class="active" data-p="sub-ent-over" data-on="entOverview">总览</button>
+  <button data-p="sub-ent-rbac" data-on="entRbac">RBAC</button>
+  <button data-p="sub-ent-audit" data-on="entAudit">审计日志</button>
+  <button data-p="sub-ent-cb" data-on="entCb">熔断器</button>
+  <button data-p="sub-ent-rl" data-on="entRl">限流</button>
+  <button data-p="sub-ent-bill" data-on="entBill">计费</button>
+</div>
+<div class="subpane active" id="sub-ent-over"><div class="grid" id="entOver"></div></div>
+<div class="subpane" id="sub-ent-rbac">
+  <div class="row">
+    <div class="card"><h3>角色列表</h3><div class="sub">GET /rbac/roles</div><div id="rbacRoles">${loading()}</div></div>
+    <div class="card"><h3>分配角色 / 查询权限</h3><div class="sub">POST /rbac/assign · GET /rbac/user/{id}/permissions</div>
+      <div class="field"><label class="fl">用户ID</label><input id="rbUid"></div>
+      <div class="field"><label class="fl">角色名</label><input id="rbRole" placeholder="如 admin"></div>
+      <div style="display:flex;gap:10px"><button class="btn" onclick="rbAssign()">分配角色</button><button class="btn ghost" onclick="rbPerms()">查询权限</button></div>
+      <div id="rbResult" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+<div class="subpane" id="sub-ent-audit">
+  <div class="card"><div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap"><input id="auUser" placeholder="用户ID过滤" style="max-width:180px"><input id="auAction" placeholder="动作过滤" style="max-width:180px"><button class="btn" onclick="entAudit()">查询</button></div>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>时间</th><th>用户</th><th>动作</th><th>级别</th><th>详情</th></tr></thead><tbody id="auditTb"></tbody></table></div></div>
+</div>
+<div class="subpane" id="sub-ent-cb"><div class="card"><div class="tbwrap"><table class="tb"><thead><tr><th>名称</th><th>状态</th><th>失败</th><th>成功</th><th>操作</th></tr></thead><tbody id="cbTb"></tbody></table></div></div></div>
+<div class="subpane" id="sub-ent-rl"><div class="card"><h3>限流器统计</h3><div id="rlView">${loading()}</div></div></div>
+<div class="subpane" id="sub-ent-bill">
+  <div class="grid" id="billStats"></div>
+  <div class="row"><div class="card"><h3>用量明细</h3><div class="tbwrap"><table class="tb"><thead><tr><th>时间</th><th>路径</th><th>状态</th><th>耗时</th></tr></thead><tbody id="billUsageTb"></tbody></table></div></div>
+  <div class="card"><h3>账单</h3><button class="btn sm" onclick="genInvoice()">生成账单</button><div id="invoice" style="margin-top:12px"></div></div></div>
+</div>
+`,function(){segInit('entSeg');entOverview();});
+window.entOverview=async()=>{
+  $('entOver').innerHTML=loading();
+  try{
+    const m=await get('/api/enterprise/metrics');
+    const db=m.database||{},redis=m.redis||{},mq=m.message_queue||{},audit=m.audit||{},rl=m.rate_limiter||{};
+    const hitRate=redis.hit_rate!=null?Math.round(redis.hit_rate*100)+'%':'—';
+    $('entOver').innerHTML=`
+      <div class="stat"><div class="k">数据库查询</div><div class="v">${esc(db.total_queries??0)}</div><div class="bar"><i style="width:${db.errors?100:0}%;background:var(--err)"></i></div><div class="k" style="margin-top:6px">慢查询 ${esc(db.slow_queries??0)} · 错误 ${esc(db.errors??0)}</div></div>
+      <div class="stat"><div class="k">Redis 命中率</div><div class="v">${hitRate}</div><div class="k" style="margin-top:6px">命中 ${esc(redis.hits??0)} · 未命中 ${esc(redis.misses??0)}</div></div>
+      <div class="stat"><div class="k">消息队列</div><div class="v">${esc(mq.published??0)}</div><div class="k" style="margin-top:6px">已消费 ${esc(mq.consumed??0)} · 失败 ${esc(mq.failed??0)} · 订阅者 ${esc(mq.subscriber_count??0)}</div></div>
+      <div class="stat"><div class="k">审计日志</div><div class="v">${esc(audit.total??0)}</div><div class="k" style="margin-top:6px">错误 ${esc(audit.errors??0)}</div></div>
+      <div class="stat"><div class="k">限流请求</div><div class="v">${esc(rl.total_requests??0)}</div><div class="k" style="margin-top:6px">放行 ${esc(rl.allowed_requests??0)} · 拒绝 ${esc(rl.rejected_requests??0)}</div></div>
+      <div class="stat"><div class="k">熔断器</div><div class="v">${esc(Object.keys(m.circuit_breakers||{}).length)}</div><div class="k" style="margin-top:6px">已注册实例</div></div>`;
+  }catch(e){$('entOver').innerHTML=errBox(e);}
+};
+window.entRbac=async()=>{
+  $('rbacRoles').innerHTML=loading();
+  try{
+    const roles=unwrap(await get('/api/enterprise/rbac/roles'))||[];
+    $('rbacRoles').innerHTML=roles.length?'<div class="tbwrap"><table class="tb"><thead><tr><th>角色</th><th>说明</th><th>权限数</th></tr></thead><tbody>'+
+      roles.map(r=>`<tr><td class="mono" style="font-weight:600">${esc(r.name)}</td><td>${esc(r.description||'—')}</td><td><span class="pill info">${(r.permissions||[]).length} 项</span></td></tr>`).join('')+
+      '</tbody></table></div>':'<div class="empty">暂无角色</div>';
+  }catch(e){$('rbacRoles').innerHTML=errBox(e);}
+};
+window.rbAssign=async()=>{
+  const u=$('rbUid').value.trim(),r=$('rbRole').value.trim();if(!u||!r){toast('填写用户与角色','err');return;}
+  try{await post('/api/enterprise/rbac/assign',{user_id:u,role_name:r});toast('已分配','ok');}catch(e){toast(e.message,'err');}
+};
+window.rbPerms=async()=>{
+  const u=$('rbUid').value.trim();if(!u){toast('填写用户ID','err');return;}
+  $('rbResult').innerHTML=loading();
+  try{const r=unwrap(await get('/api/enterprise/rbac/user/'+encodeURIComponent(u)+'/permissions'));$('rbResult').innerHTML=jsonPre(r);}catch(e){$('rbResult').innerHTML=errBox(e);}
+};
+window.entAudit=async()=>{
+  $('auditTb').innerHTML=loading();
+  const qs=[];if($('auUser')&&$('auUser').value)qs.push('user_id='+encodeURIComponent($('auUser').value));if($('auAction')&&$('auAction').value)qs.push('action='+encodeURIComponent($('auAction').value));
+  try{const list=unwrap(await get('/api/enterprise/audit/logs?limit=100&'+qs.join('&')))||[];
+    $('auditTb').innerHTML=list.length?list.map(l=>`<tr><td class="mono" style="font-size:12px">${esc((l.timestamp||l.time||'').toString().slice(0,19))}</td><td>${esc(l.user_id||'—')}</td><td>${esc(l.action||'—')}</td><td>${pill(l.level||'info')}</td><td style="font-size:12px;color:var(--muted)">${esc(JSON.stringify(l.details||l.detail||''))}</td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">暂无日志</div></td></tr>`;
+  }catch(e){$('auditTb').innerHTML=`<tr><td colspan="5">${errBox(e)}</td></tr>`;}
+};
+window.entCb=async()=>{
+  $('cbTb').innerHTML=loading();
+  try{const d=unwrap(await get('/api/enterprise/circuit-breakers'))||{};
+    const list=Array.isArray(d)?d:Object.entries(d).map(([k,v])=>({name:k,...(v||{})}));
+    $('cbTb').innerHTML=list.length?list.map(b=>`<tr><td class="mono">${esc(b.name)}</td><td>${pill(b.state||b.status||'closed')}</td><td class="mono">${esc(b.failures??b.failure_count??'—')}</td><td class="mono">${esc(b.successes??b.success_count??'—')}</td><td><button class="btn ghost sm" onclick="resetCb('${esc(b.name)}')">重置</button></td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">暂无熔断器</div></td></tr>`;
+  }catch(e){$('cbTb').innerHTML=`<tr><td colspan="5">${errBox(e)}</td></tr>`;}
+};
+window.resetCb=async name=>{try{await post('/api/enterprise/circuit-breakers/'+encodeURIComponent(name)+'/reset');toast('已重置','ok');entCb();}catch(e){toast(e.message,'err');}};
+window.entRl=async()=>{
+  $('rlView').innerHTML=loading();
+  try{
+    const r=unwrap(await get('/api/enterprise/rate-limiters/stats'))||{};
+    const rej=r.rejected_requests||0;
+    $('rlView').innerHTML=`<div class="grid">
+      <div class="stat"><div class="k">总请求</div><div class="v">${esc(r.total_requests??0)}</div></div>
+      <div class="stat"><div class="k">已放行</div><div class="v good">${esc(r.allowed_requests??0)}</div></div>
+      <div class="stat"><div class="k">被拒绝</div><div class="v ${rej?'bad':'good'}">${esc(rej)}</div></div>
+    </div>`;
+  }catch(e){$('rlView').innerHTML=errBox(e);}
+};
+window.entBill=async()=>{
+  $('billStats').innerHTML=loading();$('billUsageTb').innerHTML=loading();
+  try{const s=unwrap(await get('/api/enterprise/billing/stats'))||{};
+    const errRate=s.total_calls?Math.round((s.total_errors||0)/s.total_calls*100):0;
+    $('billStats').innerHTML=`
+      <div class="stat"><div class="k">总调用</div><div class="v">${esc(s.total_calls??0)}</div></div>
+      <div class="stat"><div class="k">总错误</div><div class="v ${s.total_errors?'bad':'good'}">${esc(s.total_errors??0)}</div></div>
+      <div class="stat"><div class="k">错误率</div><div class="v ${errRate>10?'bad':errRate>3?'warn':'good'}">${errRate}%</div></div>
+      <div class="stat"><div class="k">覆盖端点</div><div class="v">${esc(Object.keys(s.by_path||{}).length)}</div></div>`;
+    const paths=Object.entries(s.by_path||{}).sort((a,b)=>(b[1].count||0)-(a[1].count||0));
+    const old=$('billPathCard');if(old)old.remove();
+    if(paths.length){
+      $('billStats').insertAdjacentHTML('afterend',`<div class="card" id="billPathCard"><h3>按端点统计</h3><div class="tbwrap"><table class="tb"><thead><tr><th>端点</th><th>调用次数</th><th>错误数</th></tr></thead><tbody>${paths.map(([p,v])=>`<tr><td class="mono" style="font-size:12px">${esc(p)}</td><td class="mono">${esc(v.count??0)}</td><td>${v.err_count?`<span class="pill bad">${esc(v.err_count)}</span>`:'<span class="pill good">0</span>'}</td></tr>`).join('')}</tbody></table></div></div>`);
+    }
+  }catch(e){$('billStats').innerHTML=errBox(e);}
+  try{const list=unwrap(await get('/api/enterprise/billing/usage?limit=50'))||[];
+    $('billUsageTb').innerHTML=list.length?list.map(u=>`<tr><td class="mono" style="font-size:12px">${esc(u.time||u.ts||'—')}</td><td class="mono" style="font-size:12px">${esc(u.path||u.endpoint||'—')}</td><td>${pill(u.status??u.status_code??'—')}</td><td class="mono" style="font-size:12px">${esc(u.cost_ms!=null?u.cost_ms+'ms':u.duration_ms!=null?u.duration_ms+'ms':'—')}</td></tr>`).join(''):`<tr><td colspan="4"><div class="empty">暂无用量</div></td></tr>`;
+  }catch(e){$('billUsageTb').innerHTML=`<tr><td colspan="4">${errBox(e)}</td></tr>`;}
+};
+window.genInvoice=async()=>{$('invoice').innerHTML=loading();try{const r=unwrap(await get('/api/enterprise/billing/invoice'));$('invoice').innerHTML=jsonPre(r);}catch(e){$('invoice').innerHTML=errBox(e);}};
+
+/* ================= 页面：模型切换 ================= */
+registerPage('models','模型切换','切换底层大模型提供商',`
+<div class="card"><h3>选择提供商</h3><div class="sub">POST /api/models/switch · 切换仅对当前进程生效</div>
+  <div class="toolgrid" id="providerList">${loading()}</div>
+</div>
+<div class="card"><h3>当前模型配置</h3><div class="sub">GET /api/models/list</div><div id="modelCfg">${loading()}</div></div>
+`,async function(){await loadProviders();});
+async function loadProviders(){
+  try{
+    const d=await get('/api/models/current');const providers=d.providers||[];
+    $('sideProvider').textContent=(providers.find(p=>p.id===d.current_provider)||{}).name||d.current_provider||'—';
+    $('providerList').innerHTML=providers.map(p=>`
+      <div class="toolcard" style="cursor:pointer;${p.id===d.current_provider?'border-color:var(--primary)':''}" data-p="${esc(p.id)}" data-ok="${p.available}">
+        <div class="tn">${esc(p.name)} ${p.id===d.current_provider?'<span class="pill good">当前</span>':''}</div>
+        <div class="td">${esc(p.description)}</div>
+        <div class="tfoot">${p.available?'<span class="pill good">可用</span>':'<span class="pill warn">未配置</span>'}</div>
+      </div>`).join('');
+    document.querySelectorAll('#providerList .toolcard').forEach(c=>{
+      c.onclick=async()=>{
+        if(c.dataset.ok!=='true'){toast('该提供商未配置','err');return;}
+        try{const r=await post('/api/models/switch',{provider:c.dataset.p});toast('已切换到 '+r.provider_name,'ok');loadProviders();}catch(e){toast(e.message,'err');}
+      };
+    });
+  }catch(e){$('providerList').innerHTML=errBox(e);}
+  try{$('modelCfg').innerHTML=jsonPre(await get('/api/models/list'));}catch(e){$('modelCfg').innerHTML=errBox(e);}
+}
+
+/* ================= 启动 ================= */
+(async function boot(){
+  // 顶部健康
+  try{const h=await get('/health');$('healthPill').className='pill '+(h.status==='healthy'?'good':'warn');$('healthPill').innerHTML=`<span class="dot"></span>${h.status==='healthy'?'运行正常':'异常'}`;}
+  catch(e){$('healthPill').className='pill bad';$('healthPill').innerHTML='<span class="dot"></span>离线';}
+  // 侧栏模型
+  try{const d=await get('/api/models/current');$('sideProvider').textContent=((d.providers||[]).find(p=>p.id===d.current_provider)||{}).name||d.current_provider;}catch(e){}
+  showPage('chat');
+})();
+</script>
+</body>
+</html>

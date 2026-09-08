@@ -1,4 +1,4 @@
-﻿"""检索优化模块。
+"""检索优化模块。
 
 提供RAG检索优化功能：
 - 上下文压缩
@@ -6,37 +6,34 @@
 - 高级检索算法
 """
 
-from .context_compression import (
-    ContextCompressor,
-    QueryRewriter as SimpleQueryRewriter,
-    compress_context as simple_compress,
-    rewrite_query as simple_rewrite,
-)
-
 from .advanced_retriever import (
     BM25Retriever,
+    ContextCompressor,
     HybridRetriever,
     QueryRewriter,
-    ContextCompressor as AdvancedContextCompressor,
     RetrievalResult,
+    compress_context,
     create_hybrid_retriever,
     rewrite_query,
-    compress_context,
 )
+from .context_compression import ContextCompressor as SimpleContextCompressor
+from .context_compression import QueryRewriter as SimpleQueryRewriter
+from .context_compression import compress_context as simple_compress
+from .context_compression import rewrite_query as simple_rewrite
 
 __all__ = [
-    # 简单版本
+    # 高级版本（处理 RetrievalResult，与 HybridRetriever/BM25 配套）
     "ContextCompressor",
-    "SimpleQueryRewriter",
-    "simple_compress",
-    "simple_rewrite",
-    # 高级版本
     "BM25Retriever",
     "HybridRetriever",
     "QueryRewriter",
-    "AdvancedContextCompressor",
     "RetrievalResult",
     "create_hybrid_retriever",
     "rewrite_query",
     "compress_context",
+    # 简单版本（处理 langchain Document）
+    "SimpleContextCompressor",
+    "SimpleQueryRewriter",
+    "simple_compress",
+    "simple_rewrite",
 ]

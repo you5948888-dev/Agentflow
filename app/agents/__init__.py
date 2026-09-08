@@ -1,4 +1,4 @@
-﻿"""智能体模块。
+"""智能体模块。
 
 提供多智能体架构（借鉴CrewAI、AutoGen、LangGraph）：
 - Agent角色系统 (crew_agent.py)
@@ -9,37 +9,39 @@
 """
 
 # 原有Agent
-from .base_agent import BaseAgent, AgentRole, QAAgent, DocAnalyzerAgent, RecommenderAgent, ReviewerAgent
-from .coordinator import AgentCoordinator, get_coordinator
-from .router import AgentRouter
-from .function_calling_agent import FunctionCallingAgent, run_function_calling_agent
-from .planner import PlannerAgent
-from .executor import ExecutorAgent
-from .reviewer import ReviewerAgent as ReviewerAgentV2
-from .researcher import ResearcherAgent
-from .researcher_v2 import ResearcherAgentV2
+from .base_agent import AgentRole, BaseAgent, DocAnalyzerAgent, QAAgent, RecommenderAgent, ReviewerAgent
 from .coder import CoderAgent
-
-# 借鉴CrewAI
-from .crew_agent import Agent, AgentConfig, AgentRole as CrewAgentRole
-from .crew_agent import (
-    RESEARCHER_TEMPLATE,
-    WRITER_TEMPLATE,
-    REVIEWER_TEMPLATE,
-    CODER_TEMPLATE,
-    ANALYST_TEMPLATE,
-    create_agent_from_template,
-)
-from .task import Task, TaskStatus, TaskManager
-from .crew import Crew, CrewProcess, create_crew
 
 # 借鉴AutoGen
 from .conversation import (
     ConversationAgent,
-    UserProxyAgent,
     GroupChat,
     Message,
+    UserProxyAgent,
 )
+from .coordinator import AgentCoordinator, get_coordinator
+from .crew import Crew, CrewProcess, create_crew
+
+# 借鉴CrewAI
+from .crew_agent import (
+    ANALYST_TEMPLATE,
+    CODER_TEMPLATE,
+    RESEARCHER_TEMPLATE,
+    REVIEWER_TEMPLATE,
+    WRITER_TEMPLATE,
+    Agent,
+    AgentConfig,
+)
+from .crew_agent import AgentRole as CrewAgentRole
+from .crew_agent import create_agent_from_template
+from .executor import ExecutorAgent
+from .function_calling_agent import FunctionCallingAgent, run_function_calling_agent
+from .planner import PlannerAgent
+from .researcher import ResearcherAgent
+from .researcher_v2 import ResearcherAgentV2
+from .reviewer import ReviewerAgent as ReviewerAgentV2
+from .router import AgentRouter
+from .task import Task, TaskManager, TaskStatus
 
 __all__ = [
     # 原有Agent
@@ -60,7 +62,6 @@ __all__ = [
     "ResearcherAgent",
     "ResearcherAgentV2",
     "CoderAgent",
-    
     # 借鉴CrewAI
     "Agent",
     "AgentConfig",
@@ -77,7 +78,6 @@ __all__ = [
     "Crew",
     "CrewProcess",
     "create_crew",
-    
     # 借鉴AutoGen
     "ConversationAgent",
     "UserProxyAgent",

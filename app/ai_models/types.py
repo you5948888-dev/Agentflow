@@ -1,12 +1,13 @@
-﻿"""AI模型类型定义"""
+"""AI模型类型定义"""
 
-from enum import Enum
-from typing import Dict, Any, Optional
 from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Dict, Optional
 
 
 class ModelType(Enum):
     """模型类型枚举"""
+
     MULTIMODAL = "multimodal"  # 多模态模型
     TEXT = "text"  # 文本模型
     EMBEDDING = "embedding"  # 向量模型
@@ -16,12 +17,13 @@ class ModelType(Enum):
 @dataclass
 class ModelConfig:
     """模型配置"""
+
     url: str
     model_name: str
     api_key: Optional[str] = None
     enabled: bool = True
     description: str = ""
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """转换为字典"""
         return {
@@ -31,9 +33,9 @@ class ModelConfig:
             "enabled": self.enabled,
             "description": self.description,
         }
-    
+
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'ModelConfig':
+    def from_dict(cls, data: Dict[str, Any]) -> "ModelConfig":
         """从字典创建"""
         return cls(
             url=data.get("url", ""),
@@ -47,14 +49,15 @@ class ModelConfig:
 @dataclass
 class ProviderConfig:
     """提供商配置"""
+
     name: str
     description: str
     models: Dict[ModelType, ModelConfig]
-    
+
     def get_model(self, model_type: ModelType) -> Optional[ModelConfig]:
         """获取指定类型的模型配置"""
         return self.models.get(model_type)
-    
+
     def is_model_enabled(self, model_type: ModelType) -> bool:
         """检查指定类型的模型是否启用"""
         model = self.get_model(model_type)

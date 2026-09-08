@@ -1,13 +1,13 @@
-﻿"""反馈API路由。"""
+"""反馈API路由。"""
 
-from typing import Optional, List
-from pydantic import BaseModel, Field
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
+from ..core import get_logger
 from ..services.feedback_service import FeedbackService
 from ..services.recommendation_service import RecommendationService
-from ..core import get_logger
 
 logger = get_logger(__name__)
 
@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api", tags=["反馈与推荐"])
 
 class SubmitFeedbackRequest(BaseModel):
     """提交反馈请求。"""
+
     message_id: int = Field(..., description="消息ID")
     user_id: Optional[int] = Field(None, description="用户ID")
     rating: Optional[int] = Field(None, ge=1, le=5, description="评分（1-5）")

@@ -16,20 +16,20 @@ from pathlib import Path
 from typing import Iterable
 
 import torch
+from langchain_chroma import Chroma
 from langchain_community.document_loaders import (
     TextLoader,
     UnstructuredExcelLoader,
     UnstructuredMarkdownLoader,
     UnstructuredWordDocumentLoader,
 )
-from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
-from table_extractor import load_pdf_with_tables
+from .table_extractor import load_pdf_with_tables
 
-
-BASE_DIR = Path(__file__).resolve().parent
+# app/rag/ 下的模块，向上回溯到项目根目录，保证 knowledge_base/、vectorstore/ 保持在仓库根。
+BASE_DIR = Path(__file__).resolve().parents[2]
 # 目录说明：
 # - knowledge_base：系统原始知识库，按学院/通用/上传等目录组织。
 # - vectorstore：Chroma 持久化目录，保存切块后的向量索引。
@@ -121,28 +121,26 @@ def convert_legacy_doc_to_docx(file_path: Path) -> Path | None:
 
 
 def get_embedding_model():
-    """加载本地向量模型；优先使用新版 langchain_huggingface，失败时兼容旧接口。"""
+    """加载本地向量模型；仅使用新版 langchain_huggingface。
+
+    旧版 `langchain_community.embeddings.HuggingFaceBgeEmbeddings` 已在
+    LangChain 0.2 废弃，且 `langchain-community` 已整体 sunset，因此不再保留
+    废弃回退：缺少依赖时直接抛出可操作的错误，避免在日志里残留弃用告警。
+    """
 
     model_kwargs = {"device": "cuda" if torch.cuda.is_available() else "cpu"}
     encode_kwargs = {"normalize_embeddings": True}
 
     try:
         from langchain_huggingface import HuggingFaceEmbeddings
+    except ImportError as exc:
+        raise ImportError("缺少 langchain-huggingface 依赖，请执行 `pip install -r requirements.txt`。") from exc
 
-        return HuggingFaceEmbeddings(
-            model_name=str(EMBEDDING_MODEL_DIR),
-            model_kwargs=model_kwargs,
-            encode_kwargs=encode_kwargs,
-        )
-    except ImportError:
-        from langchain_community.embeddings import HuggingFaceBgeEmbeddings
-
-        return HuggingFaceBgeEmbeddings(
-            model_name=str(EMBEDDING_MODEL_DIR),
-            model_kwargs=model_kwargs,
-            encode_kwargs=encode_kwargs,
-            query_instruction="为这个句子生成表示以用于检索相关文章：",
-        )
+    return HuggingFaceEmbeddings(
+        model_name=str(EMBEDDING_MODEL_DIR),
+        model_kwargs=model_kwargs,
+        encode_kwargs=encode_kwargs,
+    )
 
 
 def infer_document_scope(file_path: Path) -> dict:

@@ -6,8 +6,8 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-
-BASE_DIR = Path(__file__).resolve().parent
+# app/retrieval/ 下的模块，向上回溯到项目根目录，保证 vectorstore/、.cache/ 保持在仓库根。
+BASE_DIR = Path(__file__).resolve().parents[2]
 VECTORSTORE_DIR = BASE_DIR / "vectorstore"
 CACHE_DIR = BASE_DIR / ".cache" / "retrieval"
 
